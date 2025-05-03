@@ -1,0 +1,29 @@
+\begin{tikzpicture}[
+    every node/.style={font=\small},
+    task/.style={circle, draw, thick, minimum size=0.5cm},
+    blueNode/.style={task, fill=blue!20},
+    greenNode/.style={task, fill=green!30},
+    redNode/.style={task, fill=red!30},
+    yellowNode/.style={task, fill=yellow!30},
+    orangeNode/.style={task, fill=orange!30},
+    cyanNode/.style={task, fill=cyan!30},
+    ->, >=latex
+]
+
+% Nodes with manual positioning
+\node[blueNode] (A) at (0,0) {A};
+\node[greenNode] (B) at (0,2) {B};
+\node[redNode] (C) at (2,2) {C};
+\node[yellowNode] (D) at (2,0) {D};
+\node[orangeNode] (E) at (4,0) {E};
+\node[cyanNode] (F) at (6,0) {F};
+
+% Edges
+\draw (A) -- (B);
+\draw (B) -- (C);
+\draw[red, dashed] (C) -- (D); % uncertain dependency
+\draw (A) -- (D);
+\draw (D) -- (E);
+\draw (E) -- (F);
+
+\end{tikzpicture}

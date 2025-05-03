@@ -1,0 +1,41 @@
+\begin{tikzpicture}[
+    task/.style={rectangle, draw, minimum height=0.9cm, font=\small, text centered},
+    A/.style={task, fill=blue!30, minimum width=1.0cm},
+    B/.style={task, fill=green!30, minimum width=2.0cm},
+    C/.style={task, fill=red!30, minimum width=2.0cm},
+    D/.style={task, fill=yellow!30, minimum width=1.0cm},
+    E/.style={task, fill=orange!30, minimum width=1.0cm},
+    F/.style={task, fill=cyan!30, minimum width=1.0cm},
+    label/.style={font=\scriptsize\itshape},
+    timeline/.style={->, thick},
+    timebox/.style={draw=black, rounded corners=2pt, minimum height=1cm, minimum width=8.5cm, fill=gray!10}
+]
+
+% Worker 1
+\node[timebox, anchor=west] (worker1) at (0,0) {};
+\node[label, anchor=south west] at (worker1.north west) {Worker 1};
+
+\node[A] (A) at ($(worker1.west)+(0.6,0)$) {A};
+\node[B] (B) at ($(worker1.west)+(2.0,0)$) {B};
+\node[C] (C) at ($(worker1.west)+(4.0,0)$) {C};
+\node[D] (D) at ($(worker1.west)+(5.5,0)$) {D};
+\node[E] (E) at ($(worker1.west)+(6.5,0)$) {E};
+\node[F] (F) at ($(worker1.west)+(7.5,0)$) {F};
+
+% Worker 2
+\node[timebox, anchor=west] (worker2) at (0,-1.5) {};
+\node[label, anchor=south west] at (worker2.north west) {Worker 2};
+
+\node[D] (Dp) at ($(worker2.west)+(1.5,0)$) {D'};
+\node[E] (Ep) at ($(worker2.west)+(2.5,0)$) {E'};
+\node[F] (Fp) at ($(worker2.west)+(3.5,0)$) {F'};
+
+% % Time arrow
+% \draw[timeline] ($(worker2.south west)+(0,-0.5)$) -- ++(6.5,0) node[anchor=west] {\scriptsize Time (execution)};
+
+% Vertical red arrow going from bottom to top, stopping between C and D, which is the point of invalidation of D', E', and F'
+% \draw[red, thick, ->] ($(D.south west)+(0.0,-2.0)$) -- ++(0,2.0) node[anchor=south] {\scriptsize Invalidated};
+% "Invalidated" should be below the arrow, not above it
+\draw[red, thick, ->] ($(D.south west)+(0.0,-2.0)$) -- ++(0,2.0) node[pos=0, below] {Invalidation of D', E', and F'};
+
+\end{tikzpicture}

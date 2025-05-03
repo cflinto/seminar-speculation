@@ -431,33 +431,256 @@ for (k = 0; k < NT; k++) {
 
 \section{Speculation}
 
-\subsection{Where can we speculate?}
+\subsection{Framework}
 
 \begin{frame}{Where can we speculate?}
+  There are several places where speculation can be applied in a task-based system:
   \begin{itemize}
-    \item \textbf{Speculation opportunities:} In a task-based system, speculation can be applied to tasks that have uncertain dependencies. For example:
-          \begin{itemize}
-            \item A task may read data that is being written by another task that has not yet completed.
-            \item A task may write data that is read by another task that has not yet started.
-          \end{itemize}
-    \item \textbf{Speculative execution:} The runtime can execute the first task speculatively, assuming the second task will not modify the data it reads. If this assumption turns out to be wrong, the runtime must roll back the speculative execution and re-execute the tasks in the correct order.
-    \item \textbf{Key challenge:} The runtime must be able to identify which tasks can be executed speculatively and which cannot, as well as manage the rollback process efficiently.
+    \item \textbf{Data Movement:} Data can preemptively be moved to a worker/node, even if we are not yet certain that it will be used.
+    \item \textbf{Hyperspecialized Kernels:} We can use dedicated faster kernels that only work under certain conditions that we do not know yet.
+    \item \textbf{Graph Inference:} If the runtime detects a particular dependency pattern, it could extrapolate future dependencies and perform better scheduling.
+    \item \textbf{Uncertain Dependencies:} If a dependency is likely not to occur, we can speculatively run the next tasks.
   \end{itemize}
+  In this work, we restrain ourselves to the last point.
 \end{frame}
 
-\subsection{Motivational Example: Monte Carlo Simulations}
+\begin{frame}{Uncertain Dependencies: Example}
+  \setlength{\TPHorizModule}{\textwidth}
+  \setlength{\TPVertModule}{\textwidth}
+  \begin{textblock}{1.0}(0.1,0.125)
+    \begin{figure}[h]
+      \centering
+      \resizebox{0.6\textwidth}{!}{
+        \input{pic/DAG_uncertain.tikz.tex}
+      }
+      \caption*{
+        Example DAG with an uncertain dependency from \texttt{C} to \texttt{D}.
+      }
+    \end{figure}
+  \end{textblock}
+  \begin{textblock}{1.0}(0.1,0.5)
+    \begin{itemize}
+      \item The dependency from \texttt{C} to \texttt{D} is uncertain, meaning that it may or may not occur.
+      \item We can run \texttt{D} sooner, without waiting for \texttt{C} to finish, if we assume that the dependency will not occur.
+      \item However, the speculative run can be invalidated if the dependency actually occurs.
+    \end{itemize}
+  \end{textblock}
+\end{frame}
 
-\begin{frame}{Monte Carlo Simulation: A Sequential Task Pattern}
+\begin{frame}{Uncertain Dependencies: Speculative Execution}
+  \setlength{\TPHorizModule}{\textwidth}
+  \setlength{\TPVertModule}{\textwidth}
+  \begin{textblock}{1.0}(0.1,0.125)
+    \begin{figure}[h]
+      \centering
+      \resizebox{0.45\textwidth}{!}{
+        \input{pic/DAG_uncertain.tikz.tex}
+      }
+    \end{figure}
+  \end{textblock}
+  \begin{textblock}{1.0}(0.1,0.3)
+    \begin{figure}[h]
+      \centering
+      \resizebox{0.7\textwidth}{!}{
+        \input{pic/Example_Speculative_Exec.tikz.tex}
+      }
+      \caption*{
+        Example execution using speculation.
+        Here, the dependency actually occurred, so the speculative executions \texttt{D'}, \texttt{E'}, and \texttt{F'} are invalidated.
+      }
+    \end{figure}
+  \end{textblock}
+\end{frame}
+
+\subsection{Example and Challenges}
+
+% \begin{frame}{Monte Carlo Simulation: A Sequential Task Pattern}
+%   \begin{itemize}
+%     \item Consider a Monte Carlo (MC) simulation with $D$ domains. For each domain $d$ in a loop:
+%           \begin{enumerate}\itemsep0.3em
+%             \item Perform a random \textbf{trial update} on domain $d$ (compute a tentative new state).
+%             \item Compute the \textbf{energy $\Delta E_d$} of the new state.
+%             \item \textbf{Accept or reject} the new state based on $\Delta E_d$ (Metropolis criterion). If accepted, update the domain’s state and global energy; if rejected, leave them unchanged.
+%           \end{enumerate}
+%     \item In a task-based implementation, each step is a task, and tasks for different $d$ are submitted sequentially.
+%     \item \alert{Without speculation:} The runtime must assume each accept-step \emph{might update shared data} (the domain array or total energy), creating a dependency chain that serializes all iterations.
+%     \item Even if most updates are rejected (no actual global effect), the runtime’s conservative dependency handling forces one-at-a-time execution.
+%   \end{itemize}
+% \end{frame}
+
+
+
+
+% \begin{lstlisting}[language=C, caption={Illustrative STF-style pseudocode for a Monte Carlo simulation. Data accesses are annotated as \texttt{W} (write), \texttt{R} (read), or \texttt{W?} (uncertain write).}, label={code:MC_STF}]
+%   // MC core logic
+%   void MC_Core_STF(Handle domains[D], Handle energy, Handle temperature) {
+%       for (int d = 0; d < D; ++d) {
+%           Handle temp_domain = create_handle();
+%           Handle temp_energy = create_handle();
+  
+%           // Perform a trial move on domain d and compute the new associated energy
+%           insert_task(move_domain,
+%               {R(domains[d]), R(temperature), W(temp_domain)});
+%           insert_task(update_energy,
+%               {R(energy), R(temp_domain), R(domains[0..D-1]), W(temp_energy)});
+  
+%           // Write the new domain if the new energy passes the Metropolis criterion
+%           insert_task(accept_move,
+%               {R(temp_energy[d]), R(energy), R(temperature), R(temp_domain),
+%               W?(domains[d]), W?(energy)});
+%       }
+%   }
+%   \end{lstlisting}
+  
+%   \begin{lstlisting}[language=C, caption={Illustrative STF-style pseudocode for a Replica Exchange Monte Carlo (REMC). Data accesses are annotated as \texttt{W} (write), \texttt{R} (read), or \texttt{RW?} (certain read, uncertain write).}, label={code:REMC_STF}]
+%   Handle energy[R] = create_handle_array(R);
+%   Handle domains[R][D] = create_handle_matrix(R, D);
+%   Handle temperatures[R] = create_handle_array(R);
+  
+%   // Initialization
+%   for (int r = 0; r < R; ++r) {
+%       insert_task(init_domains, {W(domains[r][0..D-1])});
+%       insert_task(compute_energy, {R(domains[r][0..D-1]), W(energy[r])});
+%       insert_task(init_constant_temperature, {W(temperatures[r])});
+%   }
+  
+%   // REMC loop
+%   for (int iter = 0; iter < NB_LOOPS_REMC; ++iter) {
+%       // Run MC core for each replica
+%       for (int r = 0; r < R; ++r)
+%           MC_Core_STF(domains[r][0..D-1], energy[r], temperature[r]);
+  
+%       // Exchange step between replica pairs
+%       // (usually, neighboring pairs with close temperatures)
+%       for each (r1, r2) in exchange_list(iter) {
+%           insert_task(exchange_replicas,
+%               {R(temperature[r1]), R(temperature[r2]),
+%               RW?(domains[r1][0..D-1]), RW?(domains[r2][0..D-1]),
+%               RW?(energy[r1]), RW?(energy[r2])});
+%       }
+%   }
+%   \end{lstlisting}
+  
+%   }
+
+\begin{frame}{Killer Example: Monte Carlo (MC) Simulations}
+  \setlength{\TPHorizModule}{\textwidth}
+  \setlength{\TPVertModule}{\textwidth}
+  \begin{textblock}{0.5}(0.05,0.225)
+    \begin{itemize}
+      \item Monte Carlo (MC) simulations mimic chemical processes by randomly performing local updates on a system.
+      \item The system is divided into $D$ domains, each with a local state.
+      \item The system is update using a trial-and-error approach.
+    \end{itemize}
+  \end{textblock}
+  % Figure: protein.png
+  \begin{textblock}{0.5}(0.625,0.2125)
+    \begin{figure}[h]
+      \centering
+      \includegraphics[width=0.6\textwidth]{pic/protein.png}
+      \caption*{
+        Example of a protein structure and 9 domains.
+      }
+    \end{figure}
+  \end{textblock}
+
+  % The 9 domains (red rectangles)
+  \begin{textblock}{0.5}(0.7,0.225)
+    \begin{tikzpicture}
+      \foreach \x in {0,1.2,2.4}{
+        \foreach \y in {0,1.2,2.4}{
+          \pgfmathtruncatemacro{\i}{\y*3+\x}
+          \draw[red, thick] (\x, \y) rectangle ++(1.2,1.2);
+          \node[red] at (\x+0.6, \y+0.6) {$d_{\i}$};
+        }
+      }
+    \end{tikzpicture}    
+  \end{textblock}
+\end{frame}
+
+\begin{frame}[fragile]{MC simulations: sequential structure}
+  \setlength{\TPHorizModule}{\textwidth}
+  \setlength{\TPVertModule}{\textwidth}
+  \begin{textblock}{0.8}(0.2,0.15)
+    \lstset{
+      language=C,
+      basicstyle=\ttfamily\tiny,
+      keywordstyle=\bfseries\color{blue},
+      morekeywords={compute_energy, update_energy, move, metropolis, random_01, replace}
+    }
+    \begin{lstlisting}
+  // Initial energy
+  energy = compute_energy(domains);
+  
+  // Main MC loop
+  for (int i = 0; i < NB_LOOPS_MC; ++i) {
+    for (d = domains[0..D-1]) {
+      new_d = move(temperature, d);
+      new_E = update_E(energy, new_d, domains);
+      if (rand_01() <= metropolis(new_E, energy)) {
+        replace(domains, d, new_d);
+        energy = new_E;
+      }
+    }
+  }
+    \end{lstlisting}
+  \end{textblock}
+  \begin{textblock}{1.0}(0.1,0.6)
+    In each domain, a random modification is performed.
+    This operation affects the energy of the system ($\Delta E$).
+    A criterion is then used to decide whether to accept the modification, depending on the resulting energy difference.
+  \end{textblock}
+\end{frame}
+
+
+\begin{frame}{MC simulations: DAGs}
+  \setlength{\TPHorizModule}{\textwidth}
+  \setlength{\TPVertModule}{\textwidth}
+  \begin{textblock}{1.0}(0.15,0.125)
+    % Figure MC_speculative.png
+    \begin{figure}[h]
+      \centering
+      \includegraphics[width=0.6\textwidth]{pic/MC_speculative.png}
+      \caption*{
+        DAG for a MC simulation with 3 iterations.
+      }
+    \end{figure}
+  \end{textblock}
+  % MC_no_write.png
+  \begin{textblock}{1.0}(0.15,0.45)
+    \begin{figure}[h]
+      \centering
+      \includegraphics[width=0.6\textwidth]{pic/MC_no_write.png}
+      \caption*{
+        DAG for a MC simulation with 3 iterations, assuming the \texttt{Accept} tasks never write to shared data.
+      }
+    \end{figure}
+  \end{textblock}
+
+  % Red arrow to show there is obvious parallelism
+  \begin{textblock}{0.1}(0.175,0.45)
+    \begin{tikzpicture}
+      \draw[->, red, thick, bend right=30] (0.0, 0.0) to (2.4, -1.2);
+    \end{tikzpicture}
+  \end{textblock}
+  % Label
+  \begin{textblock}{0.1}(0.05,0.35)
+    \begin{tikzpicture}
+      \node[red,align=center] at (0.0, 0.0) {High parallelism \\ if no write!};
+    \end{tikzpicture}
+  \end{textblock}
+\end{frame}
+
+\begin{frame}{MC simulations: discussion}
+  With MC, we have a real-world example of a task-based system that can benefit from speculation:
   \begin{itemize}
-    \item Consider a Monte Carlo (MC) simulation with $D$ domains. For each domain $d$ in a loop:
-          \begin{enumerate}\itemsep0.3em
-            \item Perform a random \textbf{trial update} on domain $d$ (compute a tentative new state).
-            \item Compute the \textbf{energy $\Delta E_d$} of the new state.
-            \item \textbf{Accept or reject} the new state based on $\Delta E_d$ (Metropolis criterion). If accepted, update the domain’s state and global energy; if rejected, leave them unchanged.
-          \end{enumerate}
-    \item In a task-based implementation, each step is a task, and tasks for different $d$ are submitted sequentially.
-    \item \alert{Without speculation:} The runtime must assume each accept-step \emph{might update shared data} (the domain array or total energy), creating a dependency chain that serializes all iterations.
-    \item Even if most updates are rejected (no actual global effect), the runtime’s conservative dependency handling forces one-at-a-time execution.
+    \item Without Speculation, MC simulations are inherently sequential.
+    \item With Speculation, the algorithm (nearly) becomes embarrassingly parallel.
+  \end{itemize}
+  It is interesting to note that this apparent sequentiality is part of the design:
+  \begin{itemize}
+    \item In the bioinformatics community, reproducibility of such simulations is critical.
+    \item The imposed order simplifies the energy update calculation.
   \end{itemize}
 \end{frame}
 
