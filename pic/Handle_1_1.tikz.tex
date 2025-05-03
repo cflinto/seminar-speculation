@@ -1,0 +1,23 @@
+\usetikzlibrary{positioning} % Put this in the preamble
+
+\begin{tikzpicture}[
+    task/.style={rectangle, draw, minimum height=1.1cm, font=\scriptsize, text centered, align=center},
+    SYRK/.style={task, fill=orange!30},
+    POTRF/.style={task, fill=blue!30},
+    TRSM/.style={task, fill=green!30},
+    label/.style={font=\Large\itshape},
+    timeline/.style={->, thick},
+    timebox/.style={draw=black, rounded corners=5pt, minimum height=1.3cm, minimum width=11.5cm, fill=gray!10}
+]
+
+\node[timebox, anchor=west] (box) at (0,0) {};
+\node[label, anchor=south west] at (box.north west) {handle[1][1]};
+
+\node[SYRK]  (a1) at ($(box.west)+(1.4,0)$) {SYRK\_1\_0\\READ\_WRITE};
+\node[POTRF, right=0.2cm of a1] (a2) {POTRF\_1\\READ\_WRITE};
+\node[TRSM, right=0.2cm of a2] (a3) {TRSM\_2\_1\\READ};
+\node[TRSM, right=0.2cm of a3] (a4) {TRSM\_3\_1\\READ};
+\node[TRSM, right=0.2cm of a4] (a5) {TRSM\_4\_1\\READ};
+
+\draw[timeline] ($(box.south west)+(0,-0.4)$) -- ++(7.5,0) node[anchor=north] {\scriptsize Order of task submission};
+\end{tikzpicture}

@@ -1,0 +1,124 @@
+\begin{tikzpicture}[
+    node distance=0.9cm and 0.9cm,
+    every node/.style={font=\scriptsize},
+    kernel/.style={draw, thick, minimum width=1.2cm, minimum height=0.6cm, text centered, ellipse},
+    POTRF/.style={kernel, fill=blue!30},
+    TRSM/.style={kernel, fill=green!30},
+    SYRK/.style={kernel, fill=yellow!30},
+    GEMM/.style={kernel, fill=red!30},
+    ->, >=latex
+  ]
+  
+% Declare coordinates manually for each task
+% k = 0
+\node[POTRF] (potrf1) at (0,0) {POTRF};
+
+\node[TRSM]  (trsm3) at (1,-1.0) {TRSM};
+
+\node[TRSM]  (trsm1) at (-6,-1.7) {TRSM};
+\node[TRSM]  (trsm2) at (-4,-1.6) {TRSM};
+\node[SYRK]  (syrk1) at (1,-2.0) {SYRK};
+\node[TRSM]  (trsm4) at (5,-2.0) {TRSM};
+
+\node[GEMM]  (gemm1) at (-6,-3.0) {GEMM};
+\node[GEMM]  (gemm2) at (-4,-3.0) {GEMM};
+\node[GEMM]  (gemm3) at (-2,-3.0) {GEMM};
+\node[POTRF]  (potrf2) at (0,-3.0) {POTRF};
+\node[GEMM]  (gemm4) at (2,-3.0) {GEMM};
+\node[GEMM]  (gemm5) at (4,-2.9) {GEMM};
+\node[GEMM]  (gemm6) at (6,-3.0) {GEMM};
+
+\node[SYRK]  (syrk2) at (-8,-4.0) {SYRK};
+\node[TRSM]  (trsm5) at (-5,-4.0) {TRSM};
+\node[SYRK]  (syrk3) at (-2,-4.0) {SYRK};
+\node[TRSM]  (trsm6) at (0,-4.0) {TRSM};
+\node[TRSM]  (trsm7) at (2,-4.0) {TRSM};
+\node[SYRK]  (syrk4) at (5,-4.0) {SYRK};
+
+\node[SYRK]  (syrk5) at (-6,-5.0) {SYRK};
+\node[GEMM]  (gemm7) at (-4,-5.0) {GEMM};
+\node[SYRK]  (syrk6) at (-2,-5.2) {SYRK};
+\node[GEMM]  (gemm8) at (0,-5.0) {GEMM};
+\node[GEMM]  (gemm9) at (2,-5.0) {GEMM};
+\node[SYRK]  (syrk7) at (4,-5.0) {SYRK};
+
+\node[POTRF]  (potrf3) at (0,-6.0) {POTRF};
+
+\node[TRSM]  (trsm8) at (0,-7.0) {TRSM};
+\node[TRSM]  (trsm9) at (4,-7.0) {TRSM};
+
+\node[SYRK]  (syrk8) at (0,-8.0) {SYRK};
+\node[GEMM]  (gemm10) at (3,-8.0) {GEMM};
+\node[SYRK]  (syrk9) at (6,-8.0) {SYRK};
+
+\node[POTRF]  (potrf4) at (0,-9.0) {POTRF};
+
+\node[TRSM]  (trsm10) at (0,-10.0) {TRSM};
+
+\node[SYRK]  (syrk10) at (0,-11.0) {SYRK};
+
+\node[POTRF]  (potrf5) at (0,-12.0) {POTRF};
+
+% Edges
+
+\draw[->] (potrf1) -- (trsm1);
+\draw[->] (potrf1) -- (trsm2);
+\draw[->] (potrf1) -- (trsm3);
+\draw[->] (potrf1) -- (trsm4);
+\draw[->] (syrk1) -- (potrf2);
+\draw[->] (trsm1) -- (gemm1);
+\draw[->] (trsm1) -- (gemm2);
+\draw[->] (trsm1) -- (gemm4);
+\draw[->] (trsm1) -- (syrk2);
+\draw[->] (trsm2) -- (gemm2);
+\draw[->] (trsm2) -- (gemm3);
+\draw[->] (trsm2) -- (gemm5);
+\draw[->] (trsm3) -- (gemm1);
+\draw[->] (trsm3) -- (gemm3);
+\draw[->] (trsm3) -- (gemm6);
+\draw[->] (trsm3) -- (syrk1);
+\draw[->] (trsm4) -- (gemm4);
+\draw[->] (trsm4) -- (gemm5);
+\draw[->] (trsm4) -- (gemm6);
+\draw[->] (trsm4) -- (syrk4);
+\draw[->] (gemm1) -- (trsm5);
+\draw[->] (gemm2) -- (gemm7);
+\draw[->] (gemm3) -- (trsm6);
+\draw[->] (potrf2) -- (trsm5);
+\draw[->] (potrf2) -- (trsm6);
+\draw[->] (potrf2) -- (trsm7);
+\draw[->] (gemm4) -- (gemm8);
+\draw[->] (gemm5) -- (gemm9);
+\draw[->] (gemm6) -- (trsm7);
+\draw[->] (syrk2) -- (syrk5);
+\draw[->] (trsm5) -- (syrk5);
+\draw[->] (trsm5) -- (gemm7);
+\draw[->] (trsm5) -- (gemm8);
+\draw[->] (syrk3) -- (syrk6);
+\draw[->] (trsm6) -- (gemm7);
+\draw[->] (trsm6) -- (syrk6);
+\draw[->] (trsm6) -- (gemm9);
+\draw[->] (trsm7) -- (gemm8);
+\draw[->] (trsm7) -- (gemm9);
+\draw[->] (trsm7) -- (syrk7);
+\draw[->] (syrk4) -- (syrk7);
+\draw[->] (syrk5) -- (syrk8);
+\draw[->] (gemm7) -- (trsm8);
+\draw[->] (syrk6) -- (potrf3);
+\draw[->] (gemm8) -- (gemm10);
+\draw[->] (gemm9) -- (trsm9);
+\draw[->] (syrk7) -- (syrk9);
+\draw[->] (potrf3) -- (trsm8);
+\draw[->] (potrf3) -- (trsm9);
+\draw[->] (trsm8) -- (syrk8);
+\draw[->] (trsm8) -- (gemm10);
+\draw[->] (trsm9) -- (gemm10);
+\draw[->] (trsm9) -- (syrk9);
+\draw[->] (syrk8) -- (potrf4);
+\draw[->] (gemm10) -- (trsm10);
+\draw[->] (syrk9) -- (syrk10);
+\draw[->] (potrf4) -- (trsm10);
+\draw[->] (trsm10) -- (syrk10);
+\draw[->] (syrk10) -- (potrf5);
+
+\end{tikzpicture}

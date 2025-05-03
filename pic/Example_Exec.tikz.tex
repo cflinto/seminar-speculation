@@ -1,0 +1,32 @@
+\begin{tikzpicture}[
+    task/.style={rectangle, draw, minimum height=0.9cm, font=\small, text centered},
+    A/.style={task, fill=blue!30, minimum width=1.0cm},
+    B/.style={task, fill=green!30, minimum width=0.3cm},
+    C/.style={task, fill=red!30, minimum width=2.0cm},
+    label/.style={font=\scriptsize\itshape},
+    timeline/.style={->, thick},
+    timebox/.style={draw=black, rounded corners=2pt, minimum height=1cm, minimum width=7.5cm, fill=gray!10}
+]
+
+% Worker 1
+\node[timebox, anchor=west] (worker1) at (0,0) {};
+\node[label, anchor=south west] at (worker1.north west) {Worker 1};
+
+\node[A] at ($(worker1.west)+(0.6,0)$) {A1};
+\node[C] at ($(worker1.west)+(2.1,0)$) {C1};
+\node[C] at ($(worker1.west)+(4.0,0)$) {C2};
+\node[A] at ($(worker1.west)+(5.5,0)$) {A4};
+\node[B] at ($(worker1.west)+(6.3,0)$) {B3};
+
+% Worker 2
+\node[timebox, anchor=west] (worker2) at (0,-1.5) {};
+\node[label, anchor=south west] at (worker2.north west) {Worker 2};
+
+\node[B] at ($(worker2.west)+(1.45,0)$) {B1};
+\node[B] at ($(worker2.west)+(2.1,0)$) {B2};
+\node[A] at ($(worker2.west)+(3.5,0)$) {A2};
+\node[A] at ($(worker2.west)+(5.5,0)$) {A3};
+
+% Time arrow
+\draw[timeline] ($(worker2.south west)+(0,-0.5)$) -- ++(6.5,0) node[anchor=west] {\scriptsize Time (execution)};
+\end{tikzpicture}
