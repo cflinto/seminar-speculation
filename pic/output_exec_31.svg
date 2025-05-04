@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="6100" height="1840">
+  <title>Execution trace</title>
+  <desc>
+    Execution trace
+  </desc>
+  <rect width="6100" height="1840" x="0" y="0" fill="white" />
+  <line x1="50" y1="90" x2="6050" y2="90" stroke="black" stroke-width="1"/>
+  <circle cx="50" cy="90" r="6" fill="black" />
+  <circle cx="6050" cy="90" r="6" fill="black" />
+  <line x1="1954" y1="86" x2="1954" y2="94" stroke="black" stroke-width="1"/>
+  <line x1="3859" y1="86" x2="3859" y2="94" stroke="black" stroke-width="1"/>
+  <line x1="5764" y1="86" x2="5764" y2="94" stroke="black" stroke-width="1"/>
+<text x="2935" y="80" font-size="30" fill="black">Total time = 3.150000 s</text>
+  <rect width="6000" height="200" x="50" y="100" style="fill:white;stroke:black;stroke-width:5" />
+<text x="-50" y="150" font-size="30" fill="black" transform="rotate(-90, 25 150)">CPU-0</text>
+  <rect width="6000" height="200" x="50" y="305" style="fill:white;stroke:black;stroke-width:5" />
+<text x="-50" y="355" font-size="30" fill="black" transform="rotate(-90, 25 355)">CPU-1</text>
+  <rect width="6000" height="200" x="50" y="510" style="fill:white;stroke:black;stroke-width:5" />
+<text x="-50" y="560" font-size="30" fill="black" transform="rotate(-90, 25 560)">CPU-2</text>
+  <rect width="6000" height="200" x="50" y="715" style="fill:white;stroke:black;stroke-width:5" />
+<text x="-50" y="765" font-size="30" fill="black" transform="rotate(-90, 25 765)">CPU-3</text>
+  <rect width="6000" height="200" x="50" y="920" style="fill:white;stroke:black;stroke-width:5" />
+<text x="-50" y="970" font-size="30" fill="black" transform="rotate(-90, 25 970)">CPU-4</text>
+  <rect width="6000" height="200" x="50" y="1125" style="fill:white;stroke:black;stroke-width:5" />
+<text x="-50" y="1175" font-size="30" fill="black" transform="rotate(-90, 25 1175)">CPU-5</text>
+<rect width="1905" height="195" x="259" y="102" style="fill:rgb(222,126,210);stroke:black;stroke-width:2" />
+<polygon points="2164,102 2164,297 259,297 " fill="rgb(252,156,240);stroke:black;stroke-width:2" />
+<text x="1211" y="199" font-size="20" fill="black">D</text>
+<text x="1211" y="219" font-size="20" fill="black">spec642 -> root</text>
+<rect width="1904" height="195" x="69" y="307" style="fill:rgb(212,96,108);stroke:black;stroke-width:2" />
+<polygon points="1973,307 1973,502 69,502 " fill="rgb(242,126,138);stroke:black;stroke-width:2" />
+<text x="1021" y="404" font-size="20" fill="black">C</text>
+<text x="1021" y="424" font-size="20" fill="black">spec639</text>
+<rect width="1905" height="195" x="1992" y="307" style="fill:rgb(229,98,205);stroke:black;stroke-width:2" />
+<polygon points="3897,307 3897,502 1992,502 " fill="rgb(255,128,235);stroke:black;stroke-width:2" />
+<text x="2944" y="404" font-size="20" fill="black">F</text>
+<text x="2944" y="424" font-size="20" fill="black">spec655</text>
+<rect width="1904" height="195" x="69" y="512" style="fill:rgb(69,230,64);stroke:black;stroke-width:2" />
+<polygon points="1973,512 1973,707 69,707 " fill="rgb(99,255,94);stroke:black;stroke-width:2" />
+<text x="1021" y="609" font-size="20" fill="black">E</text>
+<text x="1021" y="629" font-size="20" fill="black">spec646</text>
+<rect width="1905" height="195" x="3040" y="512" style="fill:rgb(229,98,205);stroke:black;stroke-width:2" />
+<polygon points="4945,512 4945,707 3040,707 " fill="rgb(255,128,235);stroke:black;stroke-width:2" />
+<text x="3992" y="609" font-size="20" fill="black">F</text>
+<text x="3992" y="629" font-size="20" fill="black">spec658</text>
+<rect width="1904" height="195" x="126" y="717" style="fill:rgb(100,150,160);stroke:black;stroke-width:2" />
+<polygon points="2030,717 2030,912 126,912 " fill="rgb(130,180,190);stroke:black;stroke-width:2" />
+<text x="1078" y="814" font-size="20" fill="black">B</text>
+<text x="1078" y="834" font-size="20" fill="black">spec637 -> root</text>
+<rect width="1904" height="195" x="50" y="922" style="fill:rgb(229,98,205);stroke:black;stroke-width:2" />
+<polygon points="1954,922 1954,1117 50,1117 " fill="rgb(255,128,235);stroke:black;stroke-width:2" />
+<text x="1002" y="1019" font-size="20" fill="black">F</text>
+<text x="1002" y="1039" font-size="20" fill="black">spec651</text>
+<rect width="1905" height="195" x="2202" y="922" style="fill:rgb(69,230,64);stroke:black;stroke-width:2" />
+<polygon points="4107,922 4107,1117 2202,1117 " fill="rgb(99,255,94);stroke:black;stroke-width:2" />
+<text x="3154" y="1019" font-size="20" fill="black">E</text>
+<text x="3154" y="1039" font-size="20" fill="black">spec656 -> spec642 -> root</text>
+<rect width="1905" height="195" x="4145" y="922" style="fill:rgb(229,98,205);stroke:black;stroke-width:2" />
+<text x="5097" y="1019" font-size="20" fill="black">F</text>
+<text x="5097" y="1039" font-size="20" fill="black">root</text>
+<rect width="1904" height="195" x="50" y="1127" style="fill:rgb(64,52,186);stroke:black;stroke-width:2" />
+<text x="1002" y="1224" font-size="20" fill="black">A</text>
+<text x="1002" y="1244" font-size="20" fill="black">root</text>
+<rect width="1904" height="195" x="2050" y="1127" style="fill:rgb(212,96,108);stroke:black;stroke-width:2" />
+<text x="3002" y="1224" font-size="20" fill="black">C</text>
+<text x="3002" y="1244" font-size="20" fill="black">root</text>
+<line x1="1954" y1="307" x2="1954" y2="502" style="stroke:black;stroke-width:3;stroke-dasharray:5,5" />
+<polygon points="1954.000000,354.000000 1944.203579,390.516383 1906.447174,388.549150 1938.149058,409.150283 1924.610737,444.450850 1954.000000,420.666667 1983.389263,444.450850 1969.850942,409.150283 2001.552826,388.549150 1963.796421,390.516383 " fill="red" />
+<line x1="69" y1="307" x2="1973" y2="502" style="stroke:black;stroke-width:2" />
+<line x1="1973" y1="307" x2="69" y2="502" style="stroke:black;stroke-width:2" />
+<line x1="1992" y1="307" x2="3897" y2="502" style="stroke:black;stroke-width:2" />
+<line x1="3897" y1="307" x2="1992" y2="502" style="stroke:black;stroke-width:2" />
+<line x1="69" y1="512" x2="1973" y2="707" style="stroke:black;stroke-width:2" />
+<line x1="1973" y1="512" x2="69" y2="707" style="stroke:black;stroke-width:2" />
+<line x1="4107" y1="512" x2="4107" y2="707" style="stroke:black;stroke-width:3;stroke-dasharray:5,5" />
+<polygon points="4107.000000,559.000000 4097.203579,595.516383 4059.447174,593.549150 4091.149058,614.150283 4077.610737,649.450850 4107.000000,625.666667 4136.389263,649.450850 4122.850942,614.150283 4154.552826,593.549150 4116.796421,595.516383 " fill="red" />
+<line x1="3040" y1="512" x2="4945" y2="707" style="stroke:black;stroke-width:2" />
+<line x1="4945" y1="512" x2="3040" y2="707" style="stroke:black;stroke-width:2" />
+<line x1="50" y1="922" x2="1954" y2="1117" style="stroke:black;stroke-width:2" />
+<line x1="1954" y1="922" x2="50" y2="1117" style="stroke:black;stroke-width:2" />
+</svg>

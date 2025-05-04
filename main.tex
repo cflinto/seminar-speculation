@@ -492,85 +492,31 @@ for (k = 0; k < NT; k++) {
   \end{textblock}
 \end{frame}
 
+\begin{frame}{Speculative Execution: Caveats}
+  \begin{itemize}
+    \item \textbf{Causality:} We can see the DAG as a set of \textbf{causal dependencies} between tasks.
+      It is only legitimate to speculate on a dependency \textbf{NOT occuring}~\footnote{At least within our framework.}.
+    \item \textbf{Overhead:} Opening a speculation path \emph{does} incur an overhead, because we need to perform data duplication to allow for rollbacks.
+    % \item \textbf{Scheduling:} Speculative executions can incur an \textbf{additional cost} (data duplication) and might be invalidated.
+    \item \textbf{Scheduling:} The scheduler must manage the overhead and risk of invalidation to perform efficient schedules.
+    % \item \textbf{Combinatorial Explosion:} The number of possible speculative executions grows exponentially with the number of uncertain dependencies.
+    % \item \textbf{Truth Maintenance:} Multiple speculative paths can be active at the same time, some can be partly equivalent.
+    \item \textbf{Conflicts:} It is possible that two speculative paths lead to the same outcome, or that their truth partially overlaps.
+      As the number of uncertain dependencies increases, such conflicts become less and less obvious to detect/resolve.
+  \end{itemize}
+\end{frame}
+
 \subsection{Example and Challenges}
-
-% \begin{frame}{Monte Carlo Simulation: A Sequential Task Pattern}
-%   \begin{itemize}
-%     \item Consider a Monte Carlo (MC) simulation with $D$ domains. For each domain $d$ in a loop:
-%           \begin{enumerate}\itemsep0.3em
-%             \item Perform a random \textbf{trial update} on domain $d$ (compute a tentative new state).
-%             \item Compute the \textbf{energy $\Delta E_d$} of the new state.
-%             \item \textbf{Accept or reject} the new state based on $\Delta E_d$ (Metropolis criterion). If accepted, update the domain’s state and global energy; if rejected, leave them unchanged.
-%           \end{enumerate}
-%     \item In a task-based implementation, each step is a task, and tasks for different $d$ are submitted sequentially.
-%     \item \alert{Without speculation:} The runtime must assume each accept-step \emph{might update shared data} (the domain array or total energy), creating a dependency chain that serializes all iterations.
-%     \item Even if most updates are rejected (no actual global effect), the runtime’s conservative dependency handling forces one-at-a-time execution.
-%   \end{itemize}
-% \end{frame}
-
-
-
-
-% \begin{lstlisting}[language=C, caption={Illustrative STF-style pseudocode for a Monte Carlo simulation. Data accesses are annotated as \texttt{W} (write), \texttt{R} (read), or \texttt{W?} (uncertain write).}, label={code:MC_STF}]
-%   // MC core logic
-%   void MC_Core_STF(Handle domains[D], Handle energy, Handle temperature) {
-%       for (int d = 0; d < D; ++d) {
-%           Handle temp_domain = create_handle();
-%           Handle temp_energy = create_handle();
-  
-%           // Perform a trial move on domain d and compute the new associated energy
-%           insert_task(move_domain,
-%               {R(domains[d]), R(temperature), W(temp_domain)});
-%           insert_task(update_energy,
-%               {R(energy), R(temp_domain), R(domains[0..D-1]), W(temp_energy)});
-  
-%           // Write the new domain if the new energy passes the Metropolis criterion
-%           insert_task(accept_move,
-%               {R(temp_energy[d]), R(energy), R(temperature), R(temp_domain),
-%               W?(domains[d]), W?(energy)});
-%       }
-%   }
-%   \end{lstlisting}
-  
-%   \begin{lstlisting}[language=C, caption={Illustrative STF-style pseudocode for a Replica Exchange Monte Carlo (REMC). Data accesses are annotated as \texttt{W} (write), \texttt{R} (read), or \texttt{RW?} (certain read, uncertain write).}, label={code:REMC_STF}]
-%   Handle energy[R] = create_handle_array(R);
-%   Handle domains[R][D] = create_handle_matrix(R, D);
-%   Handle temperatures[R] = create_handle_array(R);
-  
-%   // Initialization
-%   for (int r = 0; r < R; ++r) {
-%       insert_task(init_domains, {W(domains[r][0..D-1])});
-%       insert_task(compute_energy, {R(domains[r][0..D-1]), W(energy[r])});
-%       insert_task(init_constant_temperature, {W(temperatures[r])});
-%   }
-  
-%   // REMC loop
-%   for (int iter = 0; iter < NB_LOOPS_REMC; ++iter) {
-%       // Run MC core for each replica
-%       for (int r = 0; r < R; ++r)
-%           MC_Core_STF(domains[r][0..D-1], energy[r], temperature[r]);
-  
-%       // Exchange step between replica pairs
-%       // (usually, neighboring pairs with close temperatures)
-%       for each (r1, r2) in exchange_list(iter) {
-%           insert_task(exchange_replicas,
-%               {R(temperature[r1]), R(temperature[r2]),
-%               RW?(domains[r1][0..D-1]), RW?(domains[r2][0..D-1]),
-%               RW?(energy[r1]), RW?(energy[r2])});
-%       }
-%   }
-%   \end{lstlisting}
-  
-%   }
 
 \begin{frame}{Killer Example: Monte Carlo (MC) Simulations}
   \setlength{\TPHorizModule}{\textwidth}
   \setlength{\TPVertModule}{\textwidth}
-  \begin{textblock}{0.5}(0.05,0.225)
+  \begin{textblock}{0.55}(0.05,0.2)
     \begin{itemize}
-      \item Monte Carlo (MC) simulations mimic chemical processes by randomly performing local updates on a system.
-      \item The system is divided into $D$ domains, each with a local state.
-      \item The system is update using a trial-and-error approach.
+      \item Monte Carlo (MC) simulations mimic chemical processes.% by randomly performing local changes on a system.
+      \item The system is divided into $D$ domains.
+      \item A random change is tested on each domain, and kept only if a \textbf{probabilistic criterion} is satisfied.
+      \item The system is more likely to lower its energy, but can occasionally increase it.
     \end{itemize}
   \end{textblock}
   % Figure: protein.png
@@ -601,7 +547,7 @@ for (k = 0; k < NT; k++) {
 \begin{frame}[fragile]{MC simulations: sequential structure}
   \setlength{\TPHorizModule}{\textwidth}
   \setlength{\TPVertModule}{\textwidth}
-  \begin{textblock}{0.8}(0.2,0.15)
+  \begin{textblock}{0.9}(0.15,0.15)
     \lstset{
       language=C,
       basicstyle=\ttfamily\tiny,
@@ -628,7 +574,24 @@ for (k = 0; k < NT; k++) {
   \begin{textblock}{1.0}(0.1,0.6)
     In each domain, a random modification is performed.
     This operation affects the energy of the system ($\Delta E$).
-    A criterion is then used to decide whether to accept the modification, depending on the resulting energy difference.
+    A \textbf{probabilistic} criterion (metropolis) is then used to decide whether to accept the modification, depending on the resulting energy difference.
+  \end{textblock}
+
+  % Oval and arrow
+  \begin{textblock}{0.1}(0.39,0.395)
+    \begin{tikzpicture}
+      \draw[red, line width=0.5mm] (0.0, 0.0) ellipse (2.0 and 0.2);
+    \end{tikzpicture}
+  \end{textblock}
+  \begin{textblock}{0.1}(0.75,0.29)
+    \begin{tikzpicture}
+      \draw[->, red, thick, bend right=30] (0.0, 0.0) to (1.0, 1.0);
+    \end{tikzpicture}
+  \end{textblock}
+  \begin{textblock}{0.1}(0.65,0.175)
+    \begin{tikzpicture}
+      \node[red,align=center] at (0.0, 0.0) {Random criterion \\ accept/reject the change};
+    \end{tikzpicture}
   \end{textblock}
 \end{frame}
 
@@ -636,25 +599,42 @@ for (k = 0; k < NT; k++) {
 \begin{frame}{MC simulations: DAGs}
   \setlength{\TPHorizModule}{\textwidth}
   \setlength{\TPVertModule}{\textwidth}
-  \begin{textblock}{1.0}(0.15,0.125)
-    % Figure MC_speculative.png
+  \begin{textblock}{1.0}(0.15,0.105)
     \begin{figure}[h]
       \centering
       \includegraphics[width=0.6\textwidth]{pic/MC_speculative.png}
-      \caption*{
-        DAG for a MC simulation with 3 iterations.
-      }
+      % \caption*{
+      %   DAG for a MC simulation with 3 iterations.
+      %   Red arrows are uncertain dependencies (depend on the criterion's result).
+      % }
     \end{figure}
   \end{textblock}
-  % MC_no_write.png
-  \begin{textblock}{1.0}(0.15,0.45)
+  % Caption of figure 1 (must not overlap with the left red text)
+  \begin{textblock}{0.8}(0.325,0.34)
+    \begin{tikzpicture}
+      \node[align=left, font=\scriptsize, text width=1.0\textwidth] at (0,0) {
+        DAG for a MC simulation with 3 iterations.\\
+        Red arrows are uncertain dependencies: they only exist if the acceptance criterion accepts the change.\\
+        If we remain conservative, the tasks must be executed \textbf{sequentially}.
+      };
+    \end{tikzpicture}    
+  \end{textblock}
+  \begin{textblock}{1.0}(0.15,0.475)
     \begin{figure}[h]
       \centering
       \includegraphics[width=0.6\textwidth]{pic/MC_no_write.png}
-      \caption*{
-        DAG for a MC simulation with 3 iterations, assuming the \texttt{Accept} tasks never write to shared data.
-      }
+      % \caption*{
+      %   DAG for a MC simulation with 3 iterations, assuming the criterion always rejects the change.
+      % }
     \end{figure}
+  \end{textblock}
+  \begin{textblock}{1.0}(0.1,0.725)
+    \begin{tikzpicture}
+      \node[align=left, font=\scriptsize, text width=1.0\textwidth] at (0,0) {
+        DAG for a MC simulation with 3 iterations, Assuming the criterion always rejects the change.
+        In this case, all the changes can be \textbf{assessed in parallel}.
+      };
+    \end{tikzpicture}
   \end{textblock}
 
   % Red arrow to show there is obvious parallelism
@@ -663,10 +643,9 @@ for (k = 0; k < NT; k++) {
       \draw[->, red, thick, bend right=30] (0.0, 0.0) to (2.4, -1.2);
     \end{tikzpicture}
   \end{textblock}
-  % Label
-  \begin{textblock}{0.1}(0.05,0.35)
+  \begin{textblock}{0.1}(0.05,0.3)
     \begin{tikzpicture}
-      \node[red,align=center] at (0.0, 0.0) {High parallelism \\ if no write!};
+      \node[red,align=center] at (0.0, 0.0) {High parallelism \\ if no write! \\ (always reject)};
     \end{tikzpicture}
   \end{textblock}
 \end{frame}
@@ -684,62 +663,6 @@ for (k = 0; k < NT; k++) {
   \end{itemize}
 \end{frame}
 
-\begin{frame}{Monte Carlo without vs. with Speculation}
-  \begin{columns}[T]
-    \column{0.48\textwidth}
-      \textbf{Conservative Execution (No Speculation):}
-      \vspace{1ex}
-      
-      \begin{tikzpicture}[x=1.0cm,y=0.8cm,->,>=Stealth,thick, node distance=0.8cm]
-        \tikzstyle{task}=[rectangle,draw,fill=red!20,minimum width=6mm, minimum height=4mm, inner sep=1pt]
-        % Tasks for iteration 0
-        \node[task] (M0) {Move$_0$};
-        \node[task] (U0) [right=0.6cm of M0] {Update$_0$};
-        \node[task] (A0) [right=0.6cm of U0] {Accept$_0$};
-        % Tasks for iteration 1
-        \node[task] (M1) [right=1.2cm of A0] {Move$_1$};
-        \node[task] (U1) [right=0.6cm of M1] {Update$_1$};
-        \node[task] (A1) [right=0.6cm of U1] {Accept$_1$};
-        % Dependencies (chain)
-        \draw (M0) -- (U0);
-        \draw (U0) -- (A0);
-        \draw (A0) -- (M1);
-        \draw (M1) -- (U1);
-        \draw (U1) -- (A1);
-      \end{tikzpicture}
-      
-      \vspace{1ex}
-      \small{\emph{Each iteration’s tasks must wait for the previous iteration’s accept to finish (potential shared data update). Result: a strictly sequential task graph.}}
-    \column{0.04\textwidth}
-      % spacer
-    \column{0.48\textwidth}
-      \textbf{Speculative Execution Enabled:}
-      \vspace{1ex}
-      
-      \begin{tikzpicture}[x=1.0cm,y=0.8cm,->,>=Stealth,thick, node distance=0.8cm]
-        \tikzstyle{task}=[rectangle,draw,fill=green!20,minimum width=6mm, minimum height=4mm, inner sep=1pt]
-        % Iteration 0 tasks (main path)
-        \node[task] (Mm0) {Move$_0$};
-        \node[task] (Um0) [right=0.6cm of Mm0] {Update$_0$};
-        \node[task] (Am0) [right=0.6cm of Um0] {Accept$_0$};
-        % Iteration 1 tasks (speculative path)
-        \node[task] (Ms1) [below=0.8cm of Um0, xshift=1.2cm] {Move$_1$};
-        \node[task] (Us1) [right=0.6cm of Ms1] {Update$_1$};
-        \node[task] (As1) [right=0.6cm of Us1,dashed,draw=black!70,fill=yellow!15] {Accept$_1$?};
-        % Dependencies within each iteration
-        \draw (Mm0) -- (Um0);
-        \draw (Um0) -- (Am0);
-        \draw (Ms1) -- (Us1);
-        \draw (Us1) -- (As1);
-        % Speculative assumption: no dependency between Accept0 and Move1/Update1
-        % (We do not draw an arrow from Am0 to Ms1/Us1, indicating they run in parallel under speculation)
-      \end{tikzpicture}
-      
-      \vspace{1ex}
-      \small{\emph{The iteration 1 tasks start speculatively without waiting for Accept$_0$. If Accept$_0$ ultimately rejects (no shared update), iteration 1 proceeded in parallel correctly. If Accept$_0$ accepts, iteration~1’s work (yellow dashed tasks) is invalidated and must be redone with the updated state.}}
-  \end{columns}
-\end{frame}
-
 \subsection{Fundamental Concepts}
 
 \begin{frame}{Speculative Execution: Key Concepts}
@@ -751,6 +674,89 @@ for (k = 0; k < NT; k++) {
     \item[Goal:] Manage multiple scopes in parallel, exploring different possible outcomes, but ensure that ultimately only one set of outcomes is committed (matching the real execution).
   \end{description}
 \end{frame}
+
+\begin{frame}{Managing Speculative Branches at Runtime}
+  \begin{itemize}
+    \item The SBTrie evolves during execution through three core operations:
+      \begin{enumerate}\itemsep0.5em
+        \item \textbf{Fork:} Create a new child node (branch) when a task requires assuming a new speculandum = \texttt{false}. The child inherits the parent’s context and adds one new premise.
+        \item \textbf{Invalidate:} When an assumption is proven wrong (the speculandum actually occurred in the parent scope), \emph{discard} the child branch and all its speculative work. (Failed speculation rollback.)
+        \item \textbf{Merge:} When an assumption is confirmed correct (the speculandum did not occur in the parent scope), \emph{merge the child back} – its context and results can be incorporated into the parent. The branch effectively collapses into its parent scope.
+      \end{enumerate}
+    \item Each SBTrie node holds a \textbf{context}: the set of tasks executed (or executing) under that scope’s assumptions. Upon merge, the parent context is updated with the completed work of the child. Upon invalidate, the context is discarded.
+    \item Throughout, the runtime ensures that only one branch—the one consistent with all actual outcomes—will survive to produce the final results, exactly as in a non-speculative execution.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Strengths of the SBTrie}
+  \begin{itemize}
+    % \item \textbf{Equivalence to Non-Speculative Execution}: If we only keep the root node, the SBTrie reduces to the non-speculative model.
+    \item \textbf{Reduction to the Non-Speculative case}: If we disable speculation (i.e., only keep the root node), the problem will reduce to the non-speculative case.
+    \item \textbf{Unicity of Speculative Task Executions}: There is no ambiguity when a task can be run speculatively: a single node in the SBTrie represents the minimal scope where the task can be executed.
+          This ensures no duplicate task executions.
+    \item \textbf{Partial Knowledge}: It is possible to only explore the most likely paths and avoid combinatorial explosion.
+          Conveniently, the most likely paths are close to the root of the trie.
+    \item \textbf{Genericity}: The SBTrie supports any model with uncertain causal events: both the DAG and the STF models fit the framework.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Limitations of the SBTrie}
+  \begin{itemize}
+    \item[] \textbf{Limited Scalability} \\[0.2em]
+    The structure does not scale well with many speculation paths (merges are $\mathcal{O}(n)$).\\[0.3em]
+    \hspace*{1em} {\color{gray}→ In practice, the number of SBTrie nodes remains bounded by the number of workers.}
+
+    \vspace{1.5ex}
+    \item[] \textbf{Frequent Merges and Forks} \\[0.2em]
+    In the worst case (which happens in MC), there are two merge/fork/invalidation per task. In a HPC context, we must ensure these operations are efficiently implemented.\\[0.3em]
+    \hspace*{1em} {\color{gray}→ It is likely that better structures exist for low-depth often-changing tries.}
+    \vspace{1.5ex}
+  \end{itemize}
+\end{frame}
+
+\section{Discussion}
+
+\begin{frame}[t]{Current State of the Project}
+  \begin{itemize}
+    \item Simulator for speculative executions with the DAG-based approach.
+    \item Simulator for non-speculative executions with the STF approach (speculation is WIP!).
+    \item The two simulators are based on an SBTrie, demonstrating the genericity of the approach.
+  \end{itemize}
+
+  \vspace{0.5em}
+  \begin{center}
+    \includegraphics[width=0.8\textwidth]{pic/output_exec_31.pdf}
+    \par\vspace{-1.5em}
+    {\scriptsize{Example execution output the simulator can generate. Some task executions are invalidated (crossed), others are kept.}}
+  \end{center}
+\end{frame}
+
+\begin{frame}{Future Work}
+  \begin{itemize}
+    \item Finish implementing the STF speculative execution simulator and add more extensive tests:
+    \begin{itemize}
+      \item Planned submission to \emph{Journal of Open Source Software}.
+    \end{itemize}
+    \item Integration to \emph{SpecX}, a STF runtime system oriented towards speculative execution.
+    \item Integration to \emph{StarPU} (longer run, must convince the community of the safety and efficiency of the approach).
+  \end{itemize}
+  Open questions:
+  \begin{itemize}
+    \item Formally prove the correctness of the SBTrie operations?
+    \begin{itemize}
+      \item For the moment, we rely on extensive testing to verify the core assumptions, but maybe there is a flaw in specific cases.
+    \end{itemize}
+    \item Maybe another structure could even better capture the problem?
+  \end{itemize}
+\end{frame}
+
+\begin{frame}
+  \begin{center}
+      {\Huge\calligra Thanks}
+  \end{center}
+\end{frame}
+
+%% Keep the above slides
 
 \begin{frame}{Speculative Branching Trie (SBTrie)}
   \begin{itemize}
@@ -806,19 +812,6 @@ for (k = 0; k < NT; k++) {
   \end{itemize}
 \end{frame}
 
-\begin{frame}{Managing Speculative Branches at Runtime}
-  \begin{itemize}
-    \item The SBTrie evolves during execution through three core operations:
-      \begin{enumerate}\itemsep0.5em
-        \item \textbf{Fork:} Create a new child node (branch) when a task requires assuming a new speculandum = \texttt{false}. The child inherits the parent’s context and adds one new premise.
-        \item \textbf{Invalidate:} When an assumption is proven wrong (the speculandum actually occurred in the parent scope), \emph{discard} the child branch and all its speculative work. (Failed speculation rollback.)
-        \item \textbf{Merge:} When an assumption is confirmed correct (the speculandum did not occur in the parent scope), \emph{merge the child back} – its context and results can be incorporated into the parent. The branch effectively collapses into its parent scope.
-      \end{enumerate}
-    \item Each SBTrie node holds a \textbf{context}: the set of tasks executed (or executing) under that scope’s assumptions. Upon merge, the parent context is updated with the completed work of the child. Upon invalidate, the context is discarded.
-    \item Throughout, the runtime ensures that only one branch—the one consistent with all actual outcomes—will survive to produce the final results, exactly as in a non-speculative execution.
-  \end{itemize}
-\end{frame}
-
 \subsection{Correctness of the Approach}
 
 \begin{frame}{Semantic Equivalence to Non-Speculative Execution}
@@ -837,7 +830,8 @@ for (k = 0; k < NT; k++) {
   \end{itemize}
 \end{frame}
 
-\section{Discussion}
+
+
 
 \begin{frame}{Benefits and Limitations}
   \begin{itemize}
@@ -855,12 +849,6 @@ for (k = 0; k < NT; k++) {
     \item \textbf{Integration with other runtime models:} Apply our speculation approach to classic DAG-based or multi-threaded task runtimes. This could involve interfacing the SBTrie with static task graphs or enabling speculation in distributed (multi-node) task scheduling contexts.
     \item \textbf{Tooling and diagnostics:} Develop visualization and tracing tools to monitor speculative execution at runtime. Being able to see branch creation/merging and rollback events can help tune the speculation strategy and debug performance issues. We also plan on investigating heuristics to decide when speculation should be enabled or suppressed based on past behavior (to avoid pathologically bad speculation).
   \end{itemize}
-\end{frame}
-
-\begin{frame}
-    \begin{center}
-        {\Huge\calligra Thanks}
-    \end{center}
 \end{frame}
 
 \begin{frame}{Published Work}
