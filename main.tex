@@ -167,22 +167,15 @@
 % \setlength{\TPVertModule}{\textwidth}
 % \begin{textblock}{1.0}(0.05,0.2)
 
-\begin{frame}{Our Approach: a Safe Speculative Framefork}
-  % \begin{itemize}
-  %   \item We propose to \textbf{uncover latent parallelism} by letting the runtime \emph{speculate} on uncertain dependencies, instead of always assuming the worst-case.
-  %   \item \textbf{Speculative execution:} The runtime tentatively executes tasks under an assumption (e.g., “this update has no global effect”) to bypass a potential serialization point.
-  %   \item \textbf{Safety:} If an assumption turns out wrong, the runtime can roll back or invalidate the speculative work, ensuring the final outcome is correct.
-  %   \item Our framework introduces a structured model for speculation in task-based systems, with a formal guarantee of \textbf{equivalence to the non-speculative execution}.
-  %   \item Key contribution: the \textbf{Speculative Branching Trie (SBTrie)} data structure, which systematically manages multiple speculative execution paths while preserving correctness.
-  % \end{itemize}
-  In this work, we focus on the following points:
-  \begin{itemize}
-    \item We define a framework for speculation within task-based runtime systems, compatible with the Sequential Task Flow (STF) model.
-    \item This framework relies on a \textbf{Speculative Branching Trie (SBTrie)}: a data structure to manage speculative execution paths and their associated assumptions.
-    \item We show how this framework can safely unlock hidden parallelism in applications such as Monte Carlo simulations.
-    \item We provide insights into the correctness of our approach.
-  \end{itemize}
-\end{frame}
+% \begin{frame}{Our Approach: a Safe Speculative Framefork}
+%   In this work, we focus on the following points:
+%   \begin{itemize}
+%     \item We define a framework for speculation within task-based runtime systems, compatible with the Sequential Task Flow (STF) model.
+%     \item This framework relies on a \textbf{Speculative Branching Trie (SBTrie)}: a data structure to manage speculative execution paths and their associated assumptions.
+%     \item We show how this framework can safely unlock hidden parallelism in applications such as Monte Carlo simulations.
+%     \item We provide insights into the correctness of our approach.
+%   \end{itemize}
+% \end{frame}
 
 \section{Task-Based Models}
 
@@ -233,7 +226,7 @@
   \end{textblock}
 \end{frame}
 
-\begin{frame}{Example Execution}
+\begin{frame}{Example Execution with 2 Workers/Processors}
   \setlength{\TPHorizModule}{\textwidth}
   \setlength{\TPVertModule}{\textwidth}
   \begin{textblock}{1.0}(0.1,0.125)
@@ -254,13 +247,22 @@
   \end{textblock}
 \end{frame}
 
+% \begin{frame}{Taskflow Executions: summary}
+%   \begin{itemize}
+%     \item Taskflow models rely on an explicit DAG.
+%     \item This representation allows to directly use \textbf{graph algorithms} when relevant, which simplifies the framework.
+%     \item The chosen \textbf{scheduling} (not discussed here) can be critical to the performance of the execution.
+%     \item Our work \textbf{does not} focus on this model, but we extensively refer to DAGs, as they are convenient to use and understand.
+%     \item While possible to use in a high-performance context, the HPC community often rely on more data-centric models such as \textbf{Sequential Task Flow (STF)}.
+%   \end{itemize}
+% \end{frame}
+
 \begin{frame}{Taskflow Executions: summary}
   \begin{itemize}
-    \item Taskflow models rely on an explicit DAG.
-    \item This representation allows to directly use \textbf{graph algorithms} when relevant, which simplifies the framework.
-    \item The chosen \textbf{scheduling} (not discussed here) can be critical to the performance of the execution.
-    \item Our work \textbf{does not} focus on this model, but we extensively refer to DAGs, as they are convenient to use and understand.
-    \item While possible to use in a high-performance context, the HPC community often rely on more data-centric models such as \textbf{Sequential Task Flow (STF)}.
+    \item Taskflow models rely on explicit DAGs.
+    % \item Our work \textbf{does not} focus on this model, but we extensively refer to DAGs, as they are convenient to use and understand.
+    \item The HPC community often rely on more data-centric models such as \textbf{Sequential Task Flow (STF)}.
+    \item While we focus on the STF model, we extensively refer to DAGs, as they are convenient to use and understand.
   \end{itemize}
 \end{frame}
 
@@ -433,18 +435,18 @@ for (k = 0; k < NT; k++) {
 
 \subsection{Framework}
 
-\begin{frame}{Where can we speculate?}
-  There are several places where speculation can be applied in a task-based system:
-  \begin{itemize}
-    \item \textbf{Data Movement:} Data can preemptively be moved to a worker/node, even if we are not yet certain that it will be used.
-    \item \textbf{Hyperspecialized Kernels:} We can use dedicated faster kernels that only work under certain conditions that we do not know yet.
-    \item \textbf{Graph Inference:} If the runtime detects a particular dependency pattern, it could extrapolate future dependencies and perform better scheduling.
-    \item \textbf{\alert{Uncertain Dependencies}:} If a dependency is likely not to occur, we can speculatively run the next tasks.
-  \end{itemize}
-  In this work, we restrain ourselves to the last point.
-\end{frame}
+% \begin{frame}{Where can we speculate?}
+%   There are several places where speculation can be applied in a task-based system:
+%   \begin{itemize}
+%     \item \textbf{Data Movement:} Data can preemptively be moved to a worker/node, even if we are not yet certain that it will be used.
+%     \item \textbf{Hyperspecialized Kernels:} We can use dedicated faster kernels that only work under certain conditions that we do not know yet.
+%     \item \textbf{Graph Inference:} If the runtime detects a particular dependency pattern, it could extrapolate future dependencies and perform better scheduling.
+%     \item \textbf{\alert{Uncertain Dependencies}:} If a dependency is likely not to occur, we can speculatively run the next tasks.
+%   \end{itemize}
+%   In this work, we restrain ourselves to the last point.
+% \end{frame}
 
-\begin{frame}{Uncertain Dependencies: Example}
+\begin{frame}{Speculating on Uncertain Dependencies}
   \setlength{\TPHorizModule}{\textwidth}
   \setlength{\TPVertModule}{\textwidth}
   \begin{textblock}{1.0}(0.1,0.125)
@@ -458,7 +460,8 @@ for (k = 0; k < NT; k++) {
       }
     \end{figure}
   \end{textblock}
-  \begin{textblock}{1.0}(0.1,0.5)
+  \begin{textblock}{1.1}(0.05,0.475)
+    We can increase parallelism by speculating on uncertain dependencies:
     \begin{itemize}
       \item The dependency from \texttt{C} to \texttt{D} is \textbf{uncertain}: it may or may not occur.
           We will \textbf{only know once \texttt{C} is finished}.
@@ -498,10 +501,7 @@ for (k = 0; k < NT; k++) {
     \item \textbf{Causality:} We can see the DAG as a set of \textbf{causal dependencies} between tasks.
       It is only legitimate to speculate on a dependency \textbf{NOT occuring}~\footnote{At least within our framework.}.
     \item \textbf{Overhead:} Opening a speculation path \emph{does} incur an overhead, because we need to perform data duplication to allow for rollbacks.
-    % \item \textbf{Scheduling:} Speculative executions can incur an \textbf{additional cost} (data duplication) and might be invalidated.
-    \item \textbf{Scheduling:} The scheduler must manage the overhead and risk of invalidation to perform efficient schedules.
-    % \item \textbf{Combinatorial Explosion:} The number of possible speculative executions grows exponentially with the number of uncertain dependencies.
-    % \item \textbf{Truth Maintenance:} Multiple speculative paths can be active at the same time, some can be partly equivalent.
+    % \item \textbf{Scheduling:} The scheduler must manage the overhead and risk of invalidation to perform efficient schedules.
     \item \textbf{Conflicts:} It is possible that two speculative paths lead to the same outcome, or that their truth partially overlaps.
       As the number of uncertain dependencies increases, such conflicts become less and less obvious to detect/resolve.
   \end{itemize}
@@ -783,9 +783,9 @@ for (k = 0; k < NT; k++) {
 \begin{frame}{Speculative Execution: Key Concepts}
   The following terminlogy is used in our framework:
   \begin{description}[leftmargin=0.8cm]
-    \item[Speculandum:] The uncertain events on which we can speculate. In our case: the \textbf{uncertain dependencies} between tasks.
-    \item[Outcome:] Result of a Speculandum. Binary in our case: \texttt{true} (the dependency occurs) or \texttt{false} (the dependency does not occur).
-    \item[Interpretation:] A speculandum and its assumed (or actual) \textbf{outcome}. Example: \emph{“$A\rightarrow B$ = \texttt{false}”}.
+    \item[Uncertain Event:] The uncertain events on which we can speculate. In our case: the \textbf{uncertain dependencies} between tasks.
+    \item[Outcome:] Result of an uncertain event. Binary in our case: \texttt{true} (the dependency occurs) or \texttt{false} (the dependency does not occur).
+    \item[Interpretation:] An uncertain event and its assumed (or actual) \textbf{outcome}. Example: \emph{“$A\rightarrow B$ = \texttt{false}”}.
     \item[Scope:] A consistent set of interpretations assumed at a point by a speculation path. It represents the conditions under which a given “world” is valid.
   \end{description}
 \end{frame}
@@ -796,7 +796,7 @@ for (k = 0; k < NT; k++) {
   \setlength{\TPHorizModule}{\textwidth}
   \setlength{\TPVertModule}{\textwidth}
   \begin{textblock}{1.0}(0.1,0.15)
-    The Speculative Branching Trie (SBTrie) is a trie structure (prefix tree) that represents the different speculative paths.
+    We propose the Speculative Branching Trie (SBTrie): a prefix tree that represents the different speculative paths.
     \begin{itemize}
       \item The children are sorted based on the topological order.
       \item being a children means committing to a new \emph{interpretation}.
@@ -984,31 +984,26 @@ for (k = 0; k < NT; k++) {
 
 \section{Discussion}
 
-\begin{frame}{Strengths of the SBTrie}
+\begin{frame}{SBTrie: Strengths and Limitations}
   \begin{itemize}
-    % \item \textbf{Equivalence to Non-Speculative Execution}: If we only keep the root node, the SBTrie reduces to the non-speculative model.
-    \item \textbf{Reduction to the Non-Speculative case}: If we disable speculation (i.e., only keep the root node), the problem will reduce to the non-speculative case.
-    \item \textbf{Unicity of Speculative Task Executions}: There is no ambiguity when a task can be run speculatively: a single node in the SBTrie represents the minimal scope where the task can be executed.
-          This ensures no duplicate task executions.
-    \item \textbf{Partial Knowledge}: It is possible to only explore the most likely paths and avoid combinatorial explosion.
-          Conveniently, the most likely paths are close to the root of the trie.
-    \item \textbf{Genericity}: The SBTrie supports any model with uncertain causal events: both the DAG and the STF models fit the framework.
+    \item \textbf{Correctness and Generality:}
+    Reduces to the non-speculative case if speculation is disabled, and supports both DAG and STF models.
+
+    \item \textbf{Execution Unicity:}
+    Each task is executed exactly once in the correct speculative context — no duplication.
+
+    \item \textbf{Partial Exploration:}
+    Likely paths (close to the root) can be prioritized to avoid full combinatorial exploration.
+
+    \item \textbf{Scalability Concerns:}
+    Merges are $\mathcal{O}(n)$ in the worst case, which may limit performance as the number of speculative paths increases.
+
+    \item \textbf{Operation Overhead:}
+    Frequent forks/merges/invalidations (e.g., in MC) require an efficient implementation.
   \end{itemize}
 \end{frame}
 
-\begin{frame}{Limitations of the SBTrie}
-  \begin{itemize}
-    \item[] \textbf{Limited Scalability} \\[0.2em]
-    The structure does not scale well with many speculation paths (merges are $\mathcal{O}(n)$).\\[0.3em]
-    \hspace*{1em} {\color{gray}→ In practice, the number of SBTrie nodes remains bounded by the number of workers.}
 
-    \vspace{1.5ex}
-    \item[] \textbf{Frequent Merges and Forks} \\[0.2em]
-    In the worst case (which happens in MC), there are two merge/fork/invalidation per task. In a HPC context, we must ensure these operations are efficiently implemented.\\[0.3em]
-    \hspace*{1em} {\color{gray}→ It is likely that better structures exist for low-depth often-changing tries.}
-    \vspace{1.5ex}
-  \end{itemize}
-\end{frame}
 
 \begin{frame}[t]{Current State of the Project}
   \begin{itemize}
@@ -1052,7 +1047,33 @@ for (k = 0; k < NT; k++) {
 
 
 \appendix
-% \section*{Backup slides}
+\section*{Backup slides}
+
+\begin{frame}{Strengths of the SBTrie}
+  \begin{itemize}
+    % \item \textbf{Equivalence to Non-Speculative Execution}: If we only keep the root node, the SBTrie reduces to the non-speculative model.
+    \item \textbf{Reduction to the Non-Speculative case}: If we disable speculation (i.e., only keep the root node), the problem will reduce to the non-speculative case.
+    \item \textbf{Unicity of Speculative Task Executions}: There is no ambiguity when a task can be run speculatively: a single node in the SBTrie represents the minimal scope where the task can be executed.
+          This ensures no duplicate task executions.
+    \item \textbf{Partial Knowledge}: It is possible to only explore the most likely paths and avoid combinatorial explosion.
+          Conveniently, the most likely paths are close to the root of the trie.
+    \item \textbf{Genericity}: The SBTrie supports any model with uncertain causal events: both the DAG and the STF models fit the framework.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Limitations of the SBTrie}
+  \begin{itemize}
+    \item[] \textbf{Limited Scalability} \\[0.2em]
+    The structure does not scale well with many speculation paths (merges are $\mathcal{O}(n)$).\\[0.3em]
+    \hspace*{1em} {\color{gray}→ In practice, the number of SBTrie nodes remains bounded by the number of workers.}
+
+    \vspace{1.5ex}
+    \item[] \textbf{Frequent Merges and Forks} \\[0.2em]
+    In the worst case (which happens in MC), there are two merge/fork/invalidation per task. In a HPC context, we must ensure these operations are efficiently implemented.\\[0.3em]
+    \hspace*{1em} {\color{gray}→ It is likely that better structures exist for low-depth often-changing tries.}
+    \vspace{1.5ex}
+  \end{itemize}
+\end{frame}
 
 % \begin{frame}[fragile]{Iterative Stencil Loops}
 %     Example of an iterative stencil loop in C:
