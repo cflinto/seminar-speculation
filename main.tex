@@ -177,10 +177,10 @@
   % \end{itemize}
   In this work, we focus on the following points:
   \begin{itemize}
-    \item We define a formal model for speculation within task-based runtime systems, compatible with the Sequential Task Flow (STF) model.
-    \item We introduce the \textbf{Speculative Branching Trie (SBTrie)}, a data structure to manage speculative execution paths and their associated assumptions.
-    \item We provide insights into the correctness of our approach, showing that it should reduce to a classical execution if speculation is disabled.
-    \item We demonstrate how this framework can safely unlock hidden parallelism in applications such as Monte Carlo simulations.
+    \item We define a framework for speculation within task-based runtime systems, compatible with the Sequential Task Flow (STF) model.
+    \item This framework relies on a \textbf{Speculative Branching Trie (SBTrie)}: a data structure to manage speculative execution paths and their associated assumptions.
+    \item We show how this framework can safely unlock hidden parallelism in applications such as Monte Carlo simulations.
+    \item We provide insights into the correctness of our approach.
   \end{itemize}
 \end{frame}
 
@@ -439,7 +439,7 @@ for (k = 0; k < NT; k++) {
     \item \textbf{Data Movement:} Data can preemptively be moved to a worker/node, even if we are not yet certain that it will be used.
     \item \textbf{Hyperspecialized Kernels:} We can use dedicated faster kernels that only work under certain conditions that we do not know yet.
     \item \textbf{Graph Inference:} If the runtime detects a particular dependency pattern, it could extrapolate future dependencies and perform better scheduling.
-    \item \textbf{Uncertain Dependencies:} If a dependency is likely not to occur, we can speculatively run the next tasks.
+    \item \textbf{\alert{Uncertain Dependencies}:} If a dependency is likely not to occur, we can speculatively run the next tasks.
   \end{itemize}
   In this work, we restrain ourselves to the last point.
 \end{frame}
@@ -460,7 +460,8 @@ for (k = 0; k < NT; k++) {
   \end{textblock}
   \begin{textblock}{1.0}(0.1,0.5)
     \begin{itemize}
-      \item The dependency from \texttt{C} to \texttt{D} is uncertain, meaning that it may or may not occur.
+      \item The dependency from \texttt{C} to \texttt{D} is \textbf{uncertain}: it may or may not occur.
+          We will \textbf{only know once \texttt{C} is finished}.
       \item We can run \texttt{D} sooner, without waiting for \texttt{C} to finish, if we assume that the dependency will not occur.
       \item However, the speculative run can be invalidated if the dependency actually occurs.
     \end{itemize}
@@ -650,43 +651,338 @@ for (k = 0; k < NT; k++) {
   \end{textblock}
 \end{frame}
 
+\begin{frame}{MC simulations: Optimal Strategy}
+  \setlength{\TPHorizModule}{\textwidth}
+  \setlength{\TPVertModule}{\textwidth}
+  % MC_no_write_speculative_flow.png
+  \begin{textblock}{1.1}(0.05,0.15)
+    \begin{itemize}
+      \item Assuming a constant probability of accepting/rejecting the change.
+      \item The optimal strategy is to run speculatively the tasks requiring the less assumptions.
+      \item Example if only \texttt{step\_1\_2} accepts its change:
+    \end{itemize}
+  \end{textblock}
+  \begin{textblock}{1.0}(0.1,0.35)
+    \begin{figure}[h]
+      \centering
+      \includegraphics[width=0.5\textwidth]{pic/MC_no_write_speculative_flow.png}
+    \end{figure}
+  \end{textblock}
+  \begin{textblock}{1.0}(0.1,0.55)
+    \begin{figure}[h]
+      \centering
+      \resizebox{1.0\textwidth}{!}{
+        \input{pic/MC_optimal.tikz.tex}
+      }
+    \end{figure}
+  \end{textblock}
+\end{frame}
+
+  % % Red arrow to show there is obvious parallelism
+  % \begin{textblock}{0.1}(0.175,0.45)
+  %   \begin{tikzpicture}
+  %     \draw[->, red, thick, bend right=30] (0.0, 0.0) to (2.4, -1.2);
+  %   \end{tikzpicture}
+  % \end{textblock}
+  % \begin{textblock}{0.1}(0.05,0.3)
+  %   \begin{tikzpicture}
+  %     \node[red,align=center] at (0.0, 0.0) {High parallelism \\ if no write! \\ (always reject)};
+  %   \end{tikzpicture}
+  % \end{textblock}
+
 \begin{frame}{MC simulations: discussion}
   With MC, we have a real-world example of a task-based system that can benefit from speculation:
   \begin{itemize}
-    \item Without Speculation, MC simulations are inherently sequential.
-    \item With Speculation, the algorithm (nearly) becomes embarrassingly parallel.
+    \item Without Speculation, MC is inherently \textbf{sequential}.
+    \item With Speculation, the algorithm (nearly) becomes \textbf{embarrassingly parallel}.
+    % \item A generic methodology is tricky, because speculative paths can themselves discover information about the future.
   \end{itemize}
   It is interesting to note that this apparent sequentiality is part of the design:
   \begin{itemize}
-    \item In the bioinformatics community, reproducibility of such simulations is critical.
+    \item In the bioinformatics community, \textbf{reproducibility} of such simulations is critical.
     \item The imposed order simplifies the energy update calculation.
   \end{itemize}
+  However, designing a generic framework for speculation is \textbf{tricky}, notably because speculative paths can themselves discover information about the future.
 \end{frame}
 
 \subsection{Fundamental Concepts}
 
+\begin{frame}{Topological Order}
+  \begin{itemize}
+    \item The topological order is useful information to have when dealing with task-based systems.
+    \item In any \textbf{DAG}, a \textbf{topological order} is an ordering of tasks such that:
+      \begin{center}
+        \textit{If task A depends on task B, then A comes after B in the order.}
+      \end{center}
+    \item This order \textbf{respects the partial order} defined by dependencies.
+    \item In general, many topological orders are possible.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Topological Order: Example}
+  \setlength{\TPHorizModule}{\textwidth}
+  \setlength{\TPVertModule}{\textwidth}
+  \begin{textblock}{1.0}(0.1,0.15)
+    \begin{figure}[h]
+      \centering
+      \resizebox{0.9\textwidth}{!}{
+        \input{pic/DAG_topological_order.tikz.tex}
+      }
+    \end{figure}
+  \end{textblock}
+  \begin{textblock}{1.0}(0.1,0.525)
+    Here is a possible topological order given to the tasks of the previous example (slightly modified):
+    \begin{itemize}
+      \item If A depends on B, then A<B (e.g., \texttt{A1} and \texttt{B3})
+      \item The opposite is not true: \texttt{N2} does not depend on \texttt{A1}, even though \texttt{A1}<\texttt{N2}.
+    \end{itemize}
+  \end{textblock}
+\end{frame}
+
+\begin{frame}{Topological Order: Easy to Get}
+  A topological order is easy to get:
+  \begin{itemize}
+    \item In \textbf{STF}, we have a natural topological order: the \textbf{submission order} of tasks.
+    \item If task A depends on task B, then A is necessarily submitted after B — thus the submission order is a valid topological order.
+    \item If no natural order is available, DSF and Kahn's Algorithms can find a topological order in $\mathcal{O}(V+E)$.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Topological Order: Why It Matters for Speculation}
+  % \begin{itemize}
+  %   \item A key difficulty in speculation is to manage \textbf{independent speculative paths}.
+  %   \item We want to speculate in parallel, but only when it is safe to do so.
+  %   \item By following a consistent topological order:
+  %     \begin{itemize}
+  %       \item We never speculate “too early”.
+  %       \item We can cleanly separate independent paths.
+  %       \item We avoid reprocessing or merging conflicting information.
+  %     \end{itemize}
+  %   \item Our speculative framework builds on this idea: each speculative path progresses \textbf{forward in topological order}.
+  %   \item This ensures correctness and makes the management of the speculative trie tractable.
+  % \end{itemize}
+  It is convenient to work with a fixed topological order:
+  \begin{itemize}
+    \item It is close to a past/future relationship.
+    % \item If task A<B, then either A is necessarily \textbf{before} B or A is \textbf{concurrent} with B.
+    \item If task A<B, then either:
+      \begin{itemize}
+        \item A is necessarily \textbf{before} B.
+        \item Or A is \textbf{concurrent} with B.
+      \end{itemize}
+    \item If I have committed to speculating on B, it does not make sense to speculate further on A:
+    \begin{itemize}
+      \item If A is the past, then I was not allowed to speculate on B.
+      \item If A is concurrent, then it is always better to speculate \textbf{separately} on A, rather than in my committed speculation path.
+    \end{itemize}
+    \item In essence, speculation must \textbf{respect the direction of causality}: it should always flow from the past toward the future along the topological order.
+  \end{itemize}
+\end{frame}
+
+
 \begin{frame}{Speculative Execution: Key Concepts}
-  \begin{description}[leftmargin=1.8cm]
-    \item[Speculandum:] An uncertain event or condition in the execution (e.g. “Task X will modify data $H$”). This is the basic unit of speculation.
-    \item[Interpretation:] An assumed outcome of a speculandum. Typically binary (the event occurs = \texttt{true}, or does not occur = \texttt{false}). Example: assume \emph{“Task X does \textbf{not} modify $H$”}.
-    \item[Scope:] A consistent set of interpretations that a runtime thread of execution assumes. Each scope corresponds to a particular speculative context (a “world” where certain events are presumed false).
-    \item[Speculative Task Execution:] Tasks may execute in a scope where some preceding uncertain events are assumed false. If any of those events actually occur (contradicting the assumption), the work in that scope becomes invalid.
-    \item[Goal:] Manage multiple scopes in parallel, exploring different possible outcomes, but ensure that ultimately only one set of outcomes is committed (matching the real execution).
+  The following terminlogy is used in our framework:
+  \begin{description}[leftmargin=0.8cm]
+    \item[Speculandum:] The uncertain events on which we can speculate. In our case: the \textbf{uncertain dependencies} between tasks.
+    \item[Outcome:] Result of a Speculandum. Binary in our case: \texttt{true} (the dependency occurs) or \texttt{false} (the dependency does not occur).
+    \item[Interpretation:] A speculandum and its assumed (or actual) \textbf{outcome}. Example: \emph{“$A\rightarrow B$ = \texttt{false}”}.
+    \item[Scope:] A consistent set of interpretations assumed at a point by a speculation path. It represents the conditions under which a given “world” is valid.
   \end{description}
 \end{frame}
 
-\begin{frame}{Managing Speculative Branches at Runtime}
+\subsection{Proposed Solution}
+
+\begin{frame}{SBTrie: Introduction}
+  \setlength{\TPHorizModule}{\textwidth}
+  \setlength{\TPVertModule}{\textwidth}
+  \begin{textblock}{1.0}(0.1,0.15)
+    The Speculative Branching Trie (SBTrie) is a trie structure (prefix tree) that represents the different speculative paths.
+    \begin{itemize}
+      \item The children are sorted based on the topological order.
+      \item being a children means committing to a new \emph{interpretation}.
+      \item the base scope is inherited from the parent.
+    \end{itemize}
+  \end{textblock}
+  \begin{textblock}{1.0}(0.1,0.4)
+    \begin{figure}[h]
+      \centering
+      \resizebox{0.7\textwidth}{!}{
+        \input{pic/SBTrie.tikz.tex}
+      }
+      \caption*{
+        Example SBTrie with 3 uncertain events (A, B, C).
+      }
+    \end{figure}
+  \end{textblock}
+\end{frame}
+
+\begin{frame}{SBTrie: Reading the Structure}
+  \setlength{\TPHorizModule}{\textwidth}
+  \setlength{\TPVertModule}{\textwidth}
+  \begin{textblock}{1.0}(0.1,0.125)
+    \begin{figure}[h]
+      \centering
+      \resizebox{0.6\textwidth}{!}{
+        \input{pic/SBTrie.tikz.tex}
+      }
+    \end{figure}
+  \end{textblock}
+  \begin{textblock}{1.0}(0.1,0.45)
+    Each node (\texttt{root}, \texttt{path1}, etc.) represents an \textbf{execution path} and has an associated \textbf{scope}:
+    \begin{itemize}
+      \item \textbf{root} has scope $\top$ (no assumptions): it is the \textbf{main execution path}.
+      \item Its child \textbf{path2} has scope $\neg B$ (assumes $B$ does not occur).
+      \item \textbf{path3} inherits $\neg B$ and adds $\neg C$, so its scope is $\neg B \wedge \neg C$.
+    \end{itemize}
+  \end{textblock}
+\end{frame}
+
+\begin{frame}{SBTrie: Reading the Structure}
+  \setlength{\TPHorizModule}{\textwidth}
+  \setlength{\TPVertModule}{\textwidth}
+  \begin{textblock}{1.0}(0.1,0.125)
+    \begin{figure}[h]
+      \centering
+      \resizebox{0.6\textwidth}{!}{
+        \input{pic/SBTrie.tikz.tex}
+      }
+    \end{figure}
+  \end{textblock}
+  \begin{textblock}{1.0}(0.1,0.425)
+    The SBTrie embeds \textbf{partial} knowledge:
+    \begin{itemize}
+      \item \textbf{Path2} relies on $\neg B$, but does not necessarily know the outcome of $A$ nor $C$ and can learn it at runtime:
+      \begin{itemize}
+        \item If $C$ happens: it should be updated both in \textbf{path2} and \textbf{root}.
+        \item If $A$ happens: its oucome should not impact \textbf{path2} thanks to the properties of the topological order.
+      \end{itemize}
+      \item More generally, truths are inherited from the ancestors, allowing for a powerful truth maintenance system.
+    \end{itemize}
+  \end{textblock}
+\end{frame}
+
+\begin{frame}{SBTrie: Integration in a Runtime}
+  The SBTrie must be integrated into the runtime as follows:
   \begin{itemize}
-    \item The SBTrie evolves during execution through three core operations:
+    \item Each node contains the partial information necessary for a classical runtime: done tasks, data, etc.
+    \item If designed correctly, there should be no information overlap between the nodes.
+    \item When we only have one node, the SBTrie should be equivalent to a non-speculative execution.
+  \end{itemize}
+  To adapt to the changing state of the program the SBTrie must be updated by performing trie operations.
+\end{frame}
+
+\begin{frame}{SBTrie Operations}
+  \begin{itemize}
+    \item The SBTrie evolves during execution through 3 core operations:
       \begin{enumerate}\itemsep0.5em
-        \item \textbf{Fork:} Create a new child node (branch) when a task requires assuming a new speculandum = \texttt{false}. The child inherits the parent’s context and adds one new premise.
-        \item \textbf{Invalidate:} When an assumption is proven wrong (the speculandum actually occurred in the parent scope), \emph{discard} the child branch and all its speculative work. (Failed speculation rollback.)
-        \item \textbf{Merge:} When an assumption is confirmed correct (the speculandum did not occur in the parent scope), \emph{merge the child back} – its context and results can be incorporated into the parent. The branch effectively collapses into its parent scope.
+        \item \textbf{Fork:} Create a new child node (branch) with a new interpretation.
+          This should happen when the runtime detects this interpretation makes the task eligible for execution.
+        \item \textbf{Invalidate:} Remove a child branch and all its speculative work ($\approx$ rollback).
+          This should be performed when an ancestor discovers an outcome that \textbf{contradicts} the premise of the child.
+        \item \textbf{Merge:} Merge a child branch into its parent.
+          This should be performed when an ancestor discovers an outcome that \textbf{confirms} the premise of the child.
       \end{enumerate}
-    \item Each SBTrie node holds a \textbf{context}: the set of tasks executed (or executing) under that scope’s assumptions. Upon merge, the parent context is updated with the completed work of the child. Upon invalidate, the context is discarded.
-    \item Throughout, the runtime ensures that only one branch—the one consistent with all actual outcomes—will survive to produce the final results, exactly as in a non-speculative execution.
+    \item Notably, these operations integrate seamlessly into a runtime and do not necessitate any graph traversal.
   \end{itemize}
 \end{frame}
+
+\begin{frame}{Example: a Tricky DAG}
+  \setlength{\TPHorizModule}{\textwidth}
+  \setlength{\TPVertModule}{\textwidth}
+  \begin{textblock}{1.0}(0.1,0.175)
+    \begin{figure}[h]
+      \centering
+      \resizebox{0.6\textwidth}{!}{
+        \input{pic/DAG_final.tikz.tex}
+      }
+    \end{figure}
+  \end{textblock}
+  \begin{textblock}{1.0}(0.1,0.5)
+    To conclude this talk, let us consider the above example:
+    \begin{itemize}
+      \item There are 4 uncertain dependencies: $B\rightarrow D$, $C\rightarrow D$, $E\rightarrow G$, and $F\rightarrow G$.
+      \item In all generality, there are $2^4=16$ possible outcomes.
+      \item The SBTrie will only assess the ones that are possible.
+    \end{itemize}
+  \end{textblock}
+\end{frame}
+
+\begin{frame}{Example: a Tricky DAG}
+  \setlength{\TPHorizModule}{\textwidth}
+  \setlength{\TPVertModule}{\textwidth}
+  % The DAG appears on all slides in the animation
+  \begin{textblock}{0.5}(0.05,0.15)
+    \begin{figure}[h]
+      \centering
+      \resizebox{1.0\textwidth}{!}{
+        \input{pic/DAG_final.tikz.tex}
+      }
+    \end{figure}
+  \end{textblock}
+  %% Example_Exec_final.tikz.tex
+  \begin{textblock}{0.5}(0.05,0.4)
+    \begin{figure}[h]
+      \centering
+      \resizebox{1.0\textwidth}{!}{
+        \input{pic/Example_Exec_final.tikz.tex}
+      }
+    \end{figure}
+  \end{textblock}
+  % SBTrie_final.tikz.tex
+  \begin{textblock}{0.5}(0.625,0.125)
+    \begin{figure}[h]
+      \centering
+      \resizebox{1.0\textwidth}{!}{
+        \input{pic/SBTrie_final.tikz.tex}
+      }
+    \end{figure}
+  \end{textblock}
+
+  \begin{textblock}{0.5}(0.575,0.5)
+    {
+      \footnotesize
+      \only<1>{
+        \begin{itemize}
+          \item Task A can be executed because it has no predecessors.
+          \item Tasks D and G can be executed speculatively if we assume their preceding dependencies do not occur.
+        \end{itemize}
+      }
+
+      \only<2>{
+        \begin{itemize}
+          \item Task B follows task A, while the speculative paths can execute E and H.
+          \item Upon executing task B, \emph{Worker 1} discovers that $B\rightarrow D$ occurs and provokes an \textbf{invalidation}.
+        \end{itemize}
+      }
+
+      \only<3>{
+        \begin{itemize}
+          \item Upon executing task C, \emph{Worker 1} discovers that $C\rightarrow D$ does \textbf{NOT} occur and merges with \textbf{path 3}.
+        \end{itemize}
+      }
+      \only<4>{
+        \begin{itemize}
+          \item The \textbf{root} path skips task D thanks to the merge and executes task E.
+          \item On task completion, it discovers that $E\rightarrow G$ occurs and invalidates \textbf{path 1}.
+        \end{itemize}
+      }
+      \only<5>{
+        \begin{itemize}
+          \item Task G is run speculatively, assuming $F\rightarrow G$ will not occur.
+          \item Task F is run and discovers that $F\rightarrow G$ does indeed not occur, provoking a merge with \textbf{path 4}.
+        \end{itemize}
+      }
+      \only<6>{
+        \begin{itemize}
+          \item Finally, task H is executed.
+          \item Overall, we finish 2 "tasks" earlier than what we would have done without speculation.
+        \end{itemize}
+      }
+    }
+  \end{textblock}
+\end{frame}
+
+\section{Discussion}
 
 \begin{frame}{Strengths of the SBTrie}
   \begin{itemize}
@@ -714,8 +1010,6 @@ for (k = 0; k < NT; k++) {
   \end{itemize}
 \end{frame}
 
-\section{Discussion}
-
 \begin{frame}[t]{Current State of the Project}
   \begin{itemize}
     \item Simulator for speculative executions with the DAG-based approach.
@@ -740,13 +1034,13 @@ for (k = 0; k < NT; k++) {
     \item Integration to \emph{SpecX}, a STF runtime system oriented towards speculative execution.
     \item Integration to \emph{StarPU} (longer run, must convince the community of the safety and efficiency of the approach).
   \end{itemize}
-  Open questions:
+  Open directions and challenges:
   \begin{itemize}
     \item Formally prove the correctness of the SBTrie operations?
     \begin{itemize}
       \item For the moment, we rely on extensive testing to verify the core assumptions, but maybe there is a flaw in specific cases.
     \end{itemize}
-    \item Maybe another structure could even better capture the problem?
+    \item Efficient scheduling with speculation?
   \end{itemize}
 \end{frame}
 
@@ -756,137 +1050,26 @@ for (k = 0; k < NT; k++) {
   \end{center}
 \end{frame}
 
-%% Keep the above slides
-
-\begin{frame}{Speculative Branching Trie (SBTrie)}
-  \begin{itemize}
-    \item We organize speculative execution paths in a \textbf{trie structure}. Each node in the SBTrie represents a \textbf{scope} (a set of assumptions about speculanda).
-    \item The \textbf{root node} represents the primary execution with no speculative assumptions (all uncertain events are unresolved).
-    \item \textbf{Branching:} When a new speculative assumption is made (a speculandum assumed false), a child node is created. The edge to the child is labeled with that assumption (premise). The child’s scope = parent’s scope $\cup$ \{new assumption\}.
-    \item \textbf{Example:} Suppose we have three uncertain events $A$, $B$, $C$. We impose an order $A \prec B \prec C$ for making assumptions. Then one possible SBTrie could be:
-  \end{itemize}
-  \vspace{1ex}
-  \centering
-  \begin{tikzpicture}[node distance=1.2cm, every node/.style={align=center}]
-    \tikzstyle{scopeNode}=[draw, rounded rectangle, fill=blue!10, minimum width=1.1cm, minimum height=5mm, inner sep=2pt]
-    % Nodes
-    \node[scopeNode] (root) {Root\\(no asm.)};
-    \node[scopeNode] (nodeA) [below left=1.2cm and 0.3cm of root] {$\neg A$};
-    \node[scopeNode] (nodeB) [below of=root] {$\neg B$};
-    \node[scopeNode] (nodeC) [below right=1.2cm and 0.3cm of root] {$\neg C$};
-    \node[scopeNode] (nodeBC) [below of=nodeB] {$\neg B,\ \neg C$};
-    % Edges (premises)
-    \draw[->,>=Latex] (root) -- node[left,xshift=-0.1cm] {\footnotesize$A=false$} (nodeA);
-    \draw[->,>=Latex] (root) -- node[right,xshift=0.1cm] {\footnotesize$B=false$} (nodeB);
-    \draw[->,>=Latex] (root) -- node[right,xshift=0.1cm] {\footnotesize$C=false$} (nodeC);
-    \draw[->,>=Latex] (nodeB) -- node[right,xshift=0.1cm] {\footnotesize$C=false$} (nodeBC);
-  \end{tikzpicture}
-  \begin{itemize}\small
-    \item[] Node labels indicate the scope’s assumptions. For instance, the node at bottom represents scope $\{\,\neg B, \neg C\,\}$ (both $B$ and $C$ are assumed not to occur).
-  \end{itemize}
-\end{frame}
-
-\begin{frame}{Interpreting the SBTrie Structure}
-  \begin{itemize}
-    \item Each path from the root down into the trie corresponds to one \textbf{possible execution path} (one combination of speculative assumptions).
-    \item In the example, the root-to-$\neg B,\neg C$ path represents an execution where event $B$ is assumed false at one point, and later event $C$ is assumed false as well.
-    \item We impose a fixed order on speculanda ($A \prec B \prec C$) to ensure that any given set of assumptions yields a \textbf{unique path} in the trie. (For example, we never create a node for $\{\neg C,\neg B\}$ as a different ordering; it must appear as $\neg B$ then $\neg C$.)
-    \item \textbf{Analogy with DAGs:} The SBTrie can be seen as an unfolding of a task dependency DAG under uncertainty. Each speculandum is like a dependency that may or may not actually constrain future tasks. The SBTrie explores the “dependency false” branches, enabling execution past tasks under the assumption that those dependencies did not occur.
-    \item Crucially, speculation only makes sense on the “false” outcome (e.g., assuming a dependency did \emph{not} happen) because if a dependency definitely happens, it is just the normal execution.
-  \end{itemize}
-\end{frame}
-
-\subsection{Proposed Approach}
-
-\begin{frame}{Speculative Task Scheduling in STF}
-  \begin{itemize}
-    \item \textbf{Runtime strategy:} When the application inserts a new task, the speculative runtime decides \emph{where in the SBTrie to schedule it}.
-    \item If all of the task’s data dependencies are known to be satisfied (or will be by existing tasks) in the current scope, it is scheduled in the current scope (no speculation needed for this task).
-    \item If a dependency is uncertain (e.g., the task might need data that could be modified by an earlier unresolved task outcome), the runtime will \textbf{speculate}:
-          \begin{itemize}
-            \item It finds or creates the \textbf{best scope} (SBTrie node) where that dependency is assumed absent, and schedules the task there.
-            \item This may involve \textbf{forking} a new speculative branch (child node) if no suitable scope exists yet with the necessary assumption.
-          \end{itemize}
-    \item \textbf{“Best” scope selection:} The task is placed in the \textit{least} speculative context that suffices for it to run. In other words, we avoid making extra assumptions. This uniqueness criterion ensures each task executes in one well-defined scope.
-    \item As tasks complete, the runtime records outcomes of speculanda (e.g., whether an uncertain write actually occurred) and can thus validate or invalidate speculative branches.
-  \end{itemize}
-\end{frame}
-
-\subsection{Correctness of the Approach}
-
-\begin{frame}{Semantic Equivalence to Non-Speculative Execution}
-  \begin{itemize}
-    \item \textbf{Reduction to STF:} Our speculative scheme never changes the program’s end results or dependencies. If speculation were turned off (or if all speculative assumptions are ultimately validated), the execution order is compatible with the original Sequential Task Flow model. In other words, speculation does not introduce any new behaviors that could not occur in a correct non-speculative run.
-    \item \textbf{Tasks execute exactly once:} A given task will be scheduled in one and only one scope (the appropriate SBTrie node). There are no duplicated task executions across branches. This uniqueness property means we are not performing redundant work except in the case of mis-speculation rollbacks.
-    \item \textbf{Same final outcome:} If you ignore any tasks that were executed speculatively and later rolled back, the set of tasks that actually contribute to the end state and their order is the same as it would be without speculation. Thus, program semantics (and numerical results) are preserved perfectly.
-  \end{itemize}
-\end{frame}
-
-\begin{frame}{Controlled Speculation \& Bounded Overhead}
-  \begin{itemize}
-    \item \textbf{Speculation control:} We constrain speculation to avoid uncontrolled branching. We only speculate on \emph{“false” outcomes} of uncertain events, and we impose a global order on speculative decisions (as in the SBTrie ordering). This ensures the space of possible branches is structured and avoids duplicate speculative assumptions in different orders.
-    \item \textbf{Scalability of task count:} The number of tasks executed does not blow up exponentially with the number of speculanda. Thanks to the “best scope” placement, tasks that do not truly depend on a speculative premise run in a higher, shared scope (i.e., are not needlessly replicated in each branch). Only tasks that truly hinge on an uncertain outcome are executed speculatively, and even then, a mis-speculation causes at most a re-execution in the correct context.
-    \item \textbf{DAG and STF compatibility:} At any point, the partial order of tasks (committed and speculative) is a valid extension of the original task DAG. We are essentially exploring multiple valid topological sorts of the task graph concurrently. There is no violation of dependency constraints: any speculative execution path is by construction respecting a version of the DAG where some edges (uncertain dependencies) are assumed absent. If that assumption fails, we revert that path. Hence, our model remains consistent with both the DAG view of the program and the sequential submission (STF) perspective.
-  \end{itemize}
-\end{frame}
-
-
-
-
-\begin{frame}{Benefits and Limitations}
-  \begin{itemize}
-    \item \advantage~Unlocks hidden parallelism that would be lost to conservative scheduling (especially in workflows with frequent false dependencies).
-    \item \drawback~Introduces overhead: additional book-keeping, possible wasted computations on wrong branches, and requires the ability to undo or ignore speculative work (rollback mechanisms).
-    \item \advantage~Integrates transparently with the programming model: aside from marking uncertain accesses, the user’s code and the outcome remain as if no speculation occurred (the runtime handles the complexity).
-    \item \textbf{When it shines:} In domains where many tasks ultimately have no effect (e.g. high rejection-rate Monte Carlo), speculation can dramatically improve utilization. The cost of occasionally rolling back a mis-predicted task is dwarfed by the gain from running many independent trials in parallel.
-    \item \textbf{When it falters:} If almost every speculative assumption fails (e.g. nearly every task actually writes shared data), the overhead may outweigh benefits. In such cases, the execution essentially falls back to sequential order after paying speculation costs.
-  \end{itemize}
-\end{frame}
-
-\begin{frame}{Next Steps and Future Work}
-  \begin{itemize}
-    \item \textbf{Richer speculation scenarios:} Extend the model to speculanda with multiple outcomes (not just binary). For example, speculative execution for tasks that may take one of several paths (beyond just occur or not occur) or handling nested speculation on complex conditions.
-    \item \textbf{Integration with other runtime models:} Apply our speculation approach to classic DAG-based or multi-threaded task runtimes. This could involve interfacing the SBTrie with static task graphs or enabling speculation in distributed (multi-node) task scheduling contexts.
-    \item \textbf{Tooling and diagnostics:} Develop visualization and tracing tools to monitor speculative execution at runtime. Being able to see branch creation/merging and rollback events can help tune the speculation strategy and debug performance issues. We also plan on investigating heuristics to decide when speculation should be enabled or suppressed based on past behavior (to avoid pathologically bad speculation).
-  \end{itemize}
-\end{frame}
-
-\begin{frame}{Published Work}
-    \footnotesize
-    \begin{itemize}
-        %Flint, C., Paillat, L., & Bramas, B. (2022). Automated prioritizing heuristics for parallel task graph scheduling in heterogeneous computing. PeerJ Computer Science, 8, e969.
-        \item Flint, C., Paillat, L., \& Bramas, B. (2022). Automated prioritizing heuristics for parallel task graph scheduling in heterogeneous computing. \textit{PeerJ Computer Science}, 8, e969.
-        %Flint, C., Bramas, B., Genaud, S., & Helluy, P. (2022, July). Parallelization of the Lattice-Boltzmann schemes using the task-based method. In COMPAS 2022-Conférence francophone d'informatique en Parallélisme, Architecture et Système.
-        \item Flint, C., Bramas, B., Genaud, S., \& Helluy, P. (2022, July). Parallelization of the Lattice-Boltzmann schemes using the task-based method. In \textit{COMPAS 2022-Conférence francophone d'informatique en Parallélisme, Architecture et Système}.
-        %Flint, C., & Helluy, P. (2023). Reducing the memory usage of Lattice-Boltzmann schemes with a DWT-based compression. arXiv preprint arXiv:2302.09883.
-        \item Flint, C., \& Helluy, P. (2023). Reducing the memory usage of Lattice-Boltzmann schemes with a DWT-based compression. (Accepted for publication in \textit{ESAIM: Proceedings and Surveys})
-        %Flint, C., Huppé, A., Helluy, P., Bramas, B., & Genaud, S. (2024). Using the Discrete Wavelet Transform for Lossy On-the-Fly Compression of GPU Fluid Simulations.
-        \item Flint, C., Huppé, A., Helluy, P., Bramas, B., \& Genaud, S. (2024). Using the Discrete Wavelet Transform for Lossy On-the-Fly Compression of GPU Fluid Simulations. (Accepted for publication in \textit{International Journal for Numerical Methods in Fluids})
-        %Fiorini, C., Flint, C., Fostier, L., Franck, E., Hashemi, R., Michel-Dansac, V., & Tenachi, W. (2024). Generalizing the SINDy approach with nested neural networks. arXiv preprint arXiv:2404.15742.
-        \item Fiorini, C., Flint, C., Fostier, L., Franck, E., Hashemi, R., Michel-Dansac, V., \& Tenachi, W. (2024). Generalizing the SINDy approach with nested neural networks.
-    \end{itemize}
-\end{frame}
-
 
 \appendix
-\section*{Backup slides}
+% \section*{Backup slides}
 
-\begin{frame}[fragile]{Iterative Stencil Loops}
-    Example of an iterative stencil loop in C:
-\begin{lstlisting}[language=C]
-for (int n = 0; n < N; n++) {
-    for (int i = 1; i < N-1; i++) {
-        for (int j = 1; j < N-1; j++) {
-        // Update the value of the cell (i, j)
-        grid_after[i][j] =
-            grid_before[i-1][j] * 0.25 +
-            grid_before[i+1][j] * 0.25 +
-            grid_before[i][j-1] * 0.25 +
-            grid_before[i][j+1] * 0.25;
-        }
-    }
-}
-\end{lstlisting}
-\end{frame}
+% \begin{frame}[fragile]{Iterative Stencil Loops}
+%     Example of an iterative stencil loop in C:
+% \begin{lstlisting}[language=C]
+% for (int n = 0; n < N; n++) {
+%     for (int i = 1; i < N-1; i++) {
+%         for (int j = 1; j < N-1; j++) {
+%         // Update the value of the cell (i, j)
+%         grid_after[i][j] =
+%             grid_before[i-1][j] * 0.25 +
+%             grid_before[i+1][j] * 0.25 +
+%             grid_before[i][j-1] * 0.25 +
+%             grid_before[i][j+1] * 0.25;
+%         }
+%     }
+% }
+% \end{lstlisting}
+% \end{frame}
 
 \end{document}

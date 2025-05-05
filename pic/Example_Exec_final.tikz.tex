@@ -1,0 +1,100 @@
+\begin{tikzpicture}[
+    task/.style={rectangle, draw, minimum height=0.9cm, font=\small, text centered},
+    A/.style={task, fill=blue!30, minimum width=1.0cm},
+    B/.style={task, fill=green!30, minimum width=1.0cm},
+    C/.style={task, fill=red!30, minimum width=1.0cm},
+    D/.style={task, fill=yellow!30, minimum width=1.0cm},
+    E/.style={task, fill=orange!30, minimum width=1.0cm},
+    F/.style={task, fill=cyan!30, minimum width=1.0cm},
+    G/.style={task, fill=purple!30, minimum width=1.0cm},
+    H/.style={task, fill=pink!30, minimum width=1.0cm},
+    label/.style={font=\scriptsize\itshape},
+    timeline/.style={->, thick},
+    timebox/.style={draw=black, rounded corners=2pt, minimum height=1cm, minimum width=7.5cm, fill=gray!10}
+]
+
+% Worker 1
+\node[timebox, anchor=west] (worker1) at (0,0) {};
+\node[label, anchor=south west] at (worker1.north west) {Worker 1};
+
+\node[A] (A) at ($(worker1.west)+(0.6,0)$) {A};
+\only<2->{
+\node[B] (B) at ($(worker1.west)+(1.6,0)$) {B};
+}
+\only<3->{
+\node[C] (C) at ($(worker1.west)+(2.6,0)$) {C};
+}
+
+% Worker 2
+\node[timebox, anchor=west] (worker2) at (0,-1.5) {};
+\node[label, anchor=south west] at (worker2.north west) {Worker 2};
+
+\node[D] (Dp) at ($(worker2.west)+(0.6,0)$) {D'};
+\only<2->{
+\node[E] (Ep) at ($(worker2.west)+(1.6,0)$) {E'};
+}
+\only<3->{
+\node[D] (Dpp) at ($(worker2.west)+(2.6,0)$) {D''};
+}
+\only<4->{
+\node[E] (E) at ($(worker2.west)+(3.6,0)$) {E};
+}
+\only<5->{
+\node[F] (F) at ($(worker2.west)+(4.6,0)$) {F};
+}
+
+% Worker 3
+\node[timebox, anchor=west] (worker3) at (0,-3.0) {};
+\node[label, anchor=south west] at (worker3.north west) {Worker 3};
+
+\node[G] (Gp) at ($(worker3.west)+(0.6,0)$) {G'};
+\only<2->{
+\node[H] (Hp) at ($(worker3.west)+(1.6,0)$) {H'};
+}
+\only<5->{
+\node[G] (Gpp) at ($(worker3.west)+(4.6,0)$) {G''};
+}
+\only<6->{
+\node[H] (H) at ($(worker3.west)+(5.6,0)$) {H};
+}
+
+% % Time arrow
+% \draw[timeline] ($(worker2.south west)+(0,-0.5)$) -- ++(6.5,0) node[anchor=west] {\scriptsize Time (execution)};
+
+% % Vertical red arrow going from bottom to top, stopping between C and D, which is the point of invalidation of D', E', and F'
+% % \draw[red, thick, ->] ($(D.south west)+(0.0,-2.0)$) -- ++(0,2.0) node[anchor=south] {\scriptsize Invalidated};
+% % "Invalidated" should be below the arrow, not above it
+% \draw[red, thick, ->] ($(D.south west)+(0.0,-2.0)$) -- ++(0,2.0) node[pos=0, below] {Invalidation of D', E', and F'};
+
+% % Cross the speculative tasks that got invalidated!
+% \draw[red, thick] (Dp.north west) -- (Fp.south east);
+% \draw[red, thick] (Fp.north east) -- (Dp.south west);
+
+% D' and E' are invalidated at frame 3: cross them
+\only<3->{
+\draw[red, thick] (Dp.north west) -- (Ep.south east);
+\draw[red, thick] (Ep.north east) -- (Dp.south west);
+}
+% G' and H' are invalidated at frame 5: cross them
+\only<5->{
+\draw[red, thick] (Gp.north west) -- (Hp.south east);
+\draw[red, thick] (Hp.north east) -- (Gp.south west);
+}
+
+% D'' is validated at frame 4: green rectangle
+\only<4->{
+\draw[green, thick] (Dpp.north west) -- (Dpp.north east);
+\draw[green, thick] (Dpp.south west) -- (Dpp.south east);
+\draw[green, thick] (Dpp.north west) -- (Dpp.south west);
+\draw[green, thick] (Dpp.north east) -- (Dpp.south east);
+}
+
+% G'' is validated at frame 6: green rectangle
+\only<6->{
+\draw[green, thick] (Gpp.north west) -- (Gpp.north east);
+\draw[green, thick] (Gpp.south west) -- (Gpp.south east);
+\draw[green, thick] (Gpp.north west) -- (Gpp.south west);
+\draw[green, thick] (Gpp.north east) -- (Gpp.south east);
+}
+
+\end{tikzpicture}

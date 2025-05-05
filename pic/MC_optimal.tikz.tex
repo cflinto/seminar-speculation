@@ -1,0 +1,69 @@
+\begin{tikzpicture}[
+    task/.style={rectangle, draw, minimum height=0.9cm, font=\small, text centered},
+    A/.style={task, fill=blue!30, minimum width=2.0cm},
+    spec/.style={task, fill=cyan!30, minimum width=2.0cm},
+    label/.style={font=\scriptsize\itshape},
+    timeline/.style={->, thick},
+    timebox/.style={draw=black, rounded corners=2pt, minimum height=1cm, minimum width=16.0cm, fill=gray!10}
+]
+
+% Worker 1
+\node[timebox, anchor=west] (worker1) at (0,0) {};
+\node[label, anchor=south west] at (worker1.north west) {Worker 1 (no speculation)};
+
+\node[A] (init) at ($(worker1.west)+(1.2,0)$) {init};
+\node[A] (s00) at ($(worker1.west)+(3.2,0)$) {step\_0\_0};
+\node[A] (s02) at ($(worker1.west)+(5.2,0)$) {step\_0\_2};
+\node[A] (s11) at ($(worker1.west)+(7.2,0)$) {step\_1\_1};
+\node[A] (s12) at ($(worker1.west)+(9.2,0)$) {step\_1\_2};
+\node[A] (s22) at ($(worker1.west)+(11.2,0)$) {step\_2\_2};
+
+% Worker 2
+\node[timebox, anchor=west] (worker2) at (0,-1.5) {};
+\node[label, anchor=south west] at (worker2.north west) {Worker 2 (speculate on the next step)};
+
+\node[spec] (s01) at ($(worker2.west)+(3.2,0)$) {step\_0\_1};
+\node[spec] (s10) at ($(worker2.west)+(5.2,0)$) {step\_1\_0};
+\node[spec] (s12p) at ($(worker2.west)+(7.2,0)$) {step\_1\_2};
+\node[spec] (s20) at ($(worker2.west)+(9.2,0)$) {step\_2\_0};
+\node[spec] (s21) at ($(worker2.west)+(11.2,0)$) {step\_2\_1};
+
+
+% Cross s12 (in red), since it is invalidated!
+
+\draw[red, very thick] (s12p.north west) -- (s12p.south east);
+\draw[red, very thick] (s12p.north east) -- (s12p.south west);
+
+
+
+
+\draw[blue, thick, ->] ($(s01.south west)+(0.0,-0.5)$) -- ++(0,0.5) node[pos=0, below] {Assume rejection};
+\draw[red, thick, ->] ($(s11.south east)+(0.0,-2.0)$) -- ++(0,2.0) node[pos=0, below] {step\_1\_1 accepts: invalidate};
+\draw[red, thick, bend left=30, ->] 
+    ($(s12.north)+(0.0,0.0)$) 
+    to node[pos=1.1, anchor=west] {Run step\_1\_2 again} 
+    ++(1.0,0.5);
+
+
+    % On the right, legend:
+    % Blue = certain task
+    % Cyan = speculative task
+
+% Legend (compact, visually aligned, right of timeline)
+\node[label, anchor=west] at ($(worker1.east)+(1.2,0.8)$) {\textbf{Legend}};
+\node[task, fill=blue!30, minimum width=0.8cm, minimum height=0.5cm, draw] (leg1) at ($(worker1.east)+(1.5,0.2)$) {};
+\node[label, anchor=west] at ($(leg1.east)+(0.2,0)$) {\scriptsize Certain task};
+
+\node[task, fill=cyan!30, minimum width=0.8cm, minimum height=0.5cm, draw] (leg2) at ($(worker1.east)+(1.5,-0.4)$) {};
+\node[label, anchor=west] at ($(leg2.east)+(0.2,0)$) {\scriptsize Speculative task};
+
+\node[task, minimum width=0.8cm, minimum height=0.5cm, draw=red, line width=0.8pt] (leg3) at ($(worker1.east)+(1.5,-1.0)$) {};
+\draw[red, thick] (leg3.north west) -- (leg3.south east);
+\draw[red, thick] (leg3.north east) -- (leg3.south west);
+\node[label, anchor=west] at ($(leg3.east)+(0.2,0)$) {\scriptsize Invalidated task};
+
+
+
+
+
+\end{tikzpicture}

@@ -1,0 +1,56 @@
+\begin{tikzpicture}[
+    every node/.style={font=\small},
+    task/.style={circle, draw, thick, minimum size=0.5cm},
+    blueNode/.style={task, fill=blue!20},
+    greenNode/.style={task, fill=green!30},
+    redNode/.style={task, fill=red!30},
+    orangeNode/.style={task, fill=orange!30},
+    ->, >=latex
+]
+
+% Nodes with manual positioning
+\node[blueNode] (A1) at (0,0) {A1};
+\node[greenNode] (B1) at (2,0.5) {B1};
+\node[redNode]   (C1) at (2,-0.5) {C1};
+\node[blueNode]  (A2) at (4,-1) {A2};
+\node[redNode]   (C2) at (4,0) {C2};
+\node[greenNode] (B2) at (4,1) {B2};
+\node[blueNode]  (A3) at (6,-0.5) {A3};
+\node[blueNode]  (A4) at (6,0.5) {A4};
+\node[greenNode] (B3) at (8,0) {B3};
+
+% New tasks
+\node[orangeNode] (N1) at (0,1) {N1};
+\node[orangeNode] (N2) at (0,-1) {N2};
+
+% Topological order annotations (simple left-to-right order)
+\node[font=\bfseries\large] at ($(N1)+(0.5,0.5)$) {1};
+\node[font=\bfseries\large] at ($(A1)+(0.5,0.5)$) {2};
+\node[font=\bfseries\large] at ($(N2)+(0.5,0.5)$) {3};
+\node[font=\bfseries\large] at ($(B1)+(0.5,0.5)$) {4};
+\node[font=\bfseries\large] at ($(C1)+(0.5,0.5)$) {5};
+\node[font=\bfseries\large] at ($(B2)+(0.5,0.5)$) {6};
+\node[font=\bfseries\large] at ($(C2)+(0.5,0.5)$) {7};
+\node[font=\bfseries\large] at ($(A2)+(0.5,0.5)$) {8};
+\node[font=\bfseries\large] at ($(A4)+(0.5,0.5)$) {9};
+\node[font=\bfseries\large] at ($(A3)+(0.5,0.5)$) {10};
+\node[font=\bfseries\large] at ($(B3)+(0.5,0.5)$) {11};
+
+% Edges
+\draw (A1) -- (B1);
+\draw (A1) -- (C1);
+\draw (B1) -- (B2);
+\draw (B1) -- (C2);
+\draw (C1) -- (C2);
+\draw (C1) -- (A2);
+\draw (C2) -- (A3);
+\draw (C2) -- (A4);
+\draw (A2) -- (A3);
+\draw (B2) -- (A4);
+\draw (A4) -- (B3);
+\draw (A3) -- (B3);
+
+% New edges
+\draw (N2) -- (C1);
+
+\end{tikzpicture}

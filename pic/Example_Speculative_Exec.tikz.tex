@@ -38,4 +38,8 @@
 % "Invalidated" should be below the arrow, not above it
 \draw[red, thick, ->] ($(D.south west)+(0.0,-2.0)$) -- ++(0,2.0) node[pos=0, below] {Invalidation of D', E', and F'};
 
+% Cross the speculative tasks that got invalidated!
+\draw[red, thick] (Dp.north west) -- (Fp.south east);
+\draw[red, thick] (Fp.north east) -- (Dp.south west);
+
 \end{tikzpicture}

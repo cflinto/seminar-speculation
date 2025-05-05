@@ -1,0 +1,50 @@
+\tikzset{
+  taskcircle/.style={circle, minimum size=0.6cm, draw=black, thick, font=\small, text=black, align=center},
+  A/.style={taskcircle, fill=blue!30},
+  B/.style={taskcircle, fill=green!30},
+  C/.style={taskcircle, fill=red!30},
+  D/.style={taskcircle, fill=yellow!30},
+  E/.style={taskcircle, fill=orange!30},
+  F/.style={taskcircle, fill=cyan!30},
+  G/.style={taskcircle, fill=pink!60},
+  H/.style={taskcircle, fill=brown!40},
+}
+
+
+
+\begin{tikzpicture}[
+    every node/.style={font=\small},
+    task/.style={circle, draw, thick, minimum size=0.5cm},
+    blueNode/.style={task, fill=blue!20},
+    greenNode/.style={task, fill=green!30},
+    redNode/.style={task, fill=red!30},
+    yellowNode/.style={task, fill=yellow!30},
+    orangeNode/.style={task, fill=orange!30},
+    cyanNode/.style={task, fill=cyan!30},
+    purpleNode/.style={task, fill=purple!30},
+    pinkNode/.style={task, fill=pink!30},
+    ->, >=latex
+]
+
+% Nodes with manual positioning
+\node[blueNode] (A) at (0,0) {A};
+\node[greenNode] (B) at (2,0) {B};
+\node[redNode] (C) at (4,0) {C};
+\node[yellowNode] (D) at (2,-1) {D};
+\node[orangeNode] (E) at (4,-1) {E};
+\node[cyanNode] (F) at (6,-1) {F};
+\node[purpleNode] (G) at (4,-2) {G};
+\node[pinkNode] (H) at (6,-2) {H};
+
+% Edges
+\draw (A) -- (B);
+\draw (B) -- (C);
+\draw[red, dashed] (B) -- (D); % uncertain dependency
+\draw[red, dashed] (C) -- (D); % uncertain dependency
+\draw (D) -- (E);
+\draw (E) -- (F);
+\draw[red, dashed] (E) -- (G); % uncertain dependency
+\draw[red, dashed] (F) -- (G); % uncertain dependency
+\draw (G) -- (H);
+
+\end{tikzpicture}

@@ -1,0 +1,53 @@
+\begin{tikzpicture}[x=1.2cm,y=1.2cm, >=Latex]
+
+% This figure aims to look like this:
+% (root)
+% |
+% |-- A=false
+% |     |
+% |     |-- B=false
+% |     |     |
+% |     |     |-- C=false --> →
+% |     |
+% |     |-- C=false ---------> →
+% |
+% |-- B=false
+% |     |
+% |     |-- C=false ---------> →
+% |
+% |-- C=false ----------------> →
+
+% But mirrored (the vertical lines become horizontal lines and the root path is above).
+
+% Root
+\draw[->] (0,0) -- (9,0);
+\node[right] at (10,0) {root};
+
+% Path 4
+\draw[->] (1,0) -- (1,-4) -- (9,-4);
+\node[right] at (10,-4) {path 4};
+
+% Path 2
+\draw[->] (4,0) -- (4,-2) -- (9,-2);
+\node[right] at (10,-2) {path 2};
+
+% Path 1
+\draw[->] (7,0) -- (7,-1) -- (9,-1);
+\node[right] at (10,-1) {path 1};
+
+% Path 3
+\draw[->] (7,-2) -- (7,-3) -- (9,-3);
+\node[right] at (10,-3) {path 3};
+
+% Labels at the forks (1=A, 4=B, 7=C)
+\node[above] at (1,0) {A};
+\node[above] at (4,0) {B};
+\node[above] at (7,0) {C};
+
+% Labels at the interpretations ("<A=false>", "<B=false>", "<C=false>")
+\node[anchor=center, fill=white] at (1,-2) {A=false};
+\node[anchor=center, fill=white] at (4,-1) {B=false};
+\node[anchor=center, fill=white] at (7,-0.5) {C=false};
+\node[anchor=center, fill=white] at (7,-2.5) {C=false};
+
+\end{tikzpicture}
